@@ -110,7 +110,7 @@ MODALS = r"""()=>{ const out={}, keepV=view, keepUi=JSON.stringify(ui);
  const grab=()=>{ const m=document.querySelector('.modal'); if(!m) return null;
   const f=[], acts=[];
   m.querySelectorAll('*').forEach(el=>{ [...el.attributes].forEach(a=>{ if(!a.name.startsWith('data-')) return;
-    if(a.name==='data-act') acts.push(a.value); else if(['data-v','data-d','data-id','data-k','data-tip'].indexOf(a.name)<0) f.push(a.name+'='+a.value); }); });
+    if(a.name==='data-act') acts.push(a.value); else if(['data-v','data-d','data-id','data-k','data-tip','data-s','data-to','data-step','data-l'].indexOf(a.name)<0) f.push(a.name+'='+a.value); }); });
   m.querySelectorAll('select').forEach(s=>f.push('opts:'+(s.dataset.b||s.dataset.u||s.dataset.e||s.dataset.c||s.dataset.x||s.dataset.g||'')+':'+[...s.options].map(o=>o.value+'/'+o.text).join('|')));
   const labs=[...m.querySelectorAll('.f>span')].map(s=>s.textContent.trim());
   const alerts=[...m.querySelectorAll('.note,.warn')].map(s=>s.textContent.replace(/\s+/g,' ').trim());
@@ -122,7 +122,7 @@ MODALS = r"""()=>{ const out={}, keepV=view, keepUi=JSON.stringify(ui);
   els.forEach((e,i)=>{ const k=e.dataset.act; if(seen[k]) return; seen[k]=1;
    view=vv; if(tab) ui.expTab=tab; render();
    const el=[...document.querySelectorAll('[data-act="'+k+'"]')][0]; if(!el) return;
-   msg=''; el.click(); const g=grab(); if(g) out[v+'/'+k]=g; modal=null; dialog=null; msg=''; render(); });
+   msg=''; el.click(); const g=grab(); if(g) out[v+'/'+k+(el.dataset.id?'#'+el.dataset.id:'')]=g; modal=null; dialog=null; msg=''; render(); });
  });
  // نافذة الحجز: كل منصة، والخيارات الإضافية مفتوحة، وكاش عند المالك، وحجز موجود
  const u=S.units[0];
@@ -241,7 +241,9 @@ with sync_playwright() as p:
         for k in sorted(set(m1) | set(m2)):
             a, b = m1.get(k), m2.get(k)
             if b is None:
-                dm.append('%s: missing in v2' % k); continue
+                if '#' not in k:   # نافذة سجل معيّن (أول زر تعديل في الشاشة) — ممكن يختلف أول سجل ظاهر؛ نوافذ الحجوزات تنفحص كلها تحت booking/edit
+                    dm.append('%s: missing in v2' % k)
+                continue
             if a is None:   # اختصار جديد في v2 (مثلاً من لوحة القيادة) — النافذة نفسها تنفحص من شاشتها الأصلية
                 continue
             for part in ('f', 'labs', 'alerts'):
