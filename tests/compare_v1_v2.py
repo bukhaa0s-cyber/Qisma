@@ -81,6 +81,23 @@ EXTRACT = r"""()=>{
  return {out:out,raw:RAW};
 }"""
 
+# الأرقام الظاهرة في شاشة تقرير المالك لكل وحدة وشهر: صافي المستحق والمتبقي
+# v1 من جدول الكشف، v2 من البطاقة العلوية (لو الشاشة الجديدة موجودة) — لازم يطلع نفس النص
+SCREEN = r"""()=>{ const out={}; const keep=JSON.stringify(ui); const months=monthsList();
+ S.units.forEach(u=>months.forEach(m=>{ ui.repU=u.id; ui.repF=m+'-01'; ui.repT=lastDay(m); view='rep'; render();
+  const t=s=>s?s.textContent.replace(/[^0-9.,−-]/g,''):null;
+  let due=null, rem=null;
+  const big=document.querySelectorAll('.rbig-v');
+  if(big.length){ due=t(big[0]); rem=t(big[1]); }
+  else { const tot=document.querySelector('.sum tr.tot .v .num'); const r=document.querySelector('.sum tr.rem .v .num');
+    if(tot){ due=t(tot); rem=r?t(r).replace(/^[−-]/,''):'0.00'; } }
+  out[u.id+'|'+m]=[due,rem];
+  // نص ملخص الكشف (اللي يطلع في الـPDF) — لازم يطابق حرفياً
+  const D=stmtDataFor(u.id,m+'-01',lastDay(m)); const d=document.createElement('div'); d.innerHTML=stmtSummary(D);
+  out['sum|'+u.id+'|'+m]=d.textContent;
+ }));
+ ui=JSON.parse(keep); view='dash'; render(); return out; }"""
+
 VISIT = r"""()=>{ const errs=[];
  NAVFLAT.map(x=>x[0]).forEach(v=>{ try{ view=v; render(); }catch(e){ errs.push(v+': '+e); } });
  // لوحة القيادة لكل شهر
@@ -131,6 +148,7 @@ def run(br, path, seed, is_v2):
     before = pg.evaluate("()=>JSON.stringify(S)")
     errs += pg.evaluate(VISIT)
     res = pg.evaluate(EXTRACT)
+    res['screen'] = pg.evaluate(SCREEN)
     after = pg.evaluate("()=>JSON.stringify(S)")
     extra = {}
     if is_v2:
@@ -166,6 +184,8 @@ with sync_playwright() as p:
         for k in ('stmt', 'stmtData', 'bal', 'pt'):
             d = diff(r1['out'][k], r2['out'][k], k)
             report(not d, '[%s] %s identical to the halala (%d entries)' % (name, k, len(r1['out'][k])), d)
+        d = diff(r1['screen'], r2['screen'], 'screen')
+        report(not d, '[%s] owner report: due/remaining on screen + statement summary text identical (%d)' % (name, len(r1['screen'])), d)
         report(r1['raw'] == r2['raw'], '[%s] raw floats identical too (%d numbers)' % (name, len(r1['raw'])))
         report(x2.get('demo') is True and x2.get('cloud') is False and x2.get('ls') == 'qisma.demo' and x2.get('qcol') == 'blocked',
                '[%s] v2 demo mode: no cloud, own storage key' % name, x2)

@@ -438,6 +438,66 @@ body[data-theme="dark"] .uc.dark,body[data-theme="dark"] .dpp-i.on{background:#0
  .demo-bar{border-radius:16px}
 }
 @media print{.demo-bar{display:none!important}}
+/* ── تقرير المالك (الشاشة) ── */
+.rctl{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:flex-end}
+.rctl .f{margin-bottom:0;min-width:150px;flex:1 1 150px;max-width:220px}
+.rctl .f input,.rctl .f select{border-radius:999px;border-color:transparent}
+.rctl-b{display:flex;gap:8px;margin-inline-start:auto}
+.rctl-h{flex-basis:100%;line-height:1.8;margin-top:6px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px}
+.rhero{background:#151716;color:#fff;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+body[data-theme="dark"] .rhero{background:#000}
+.rhead{font-size:12px;color:#A9ADAA}
+.rname{margin:0;font-size:32px;font-weight:500;overflow-wrap:anywhere}
+.rsub{font-size:13px;color:#C9CCCA;margin-top:4px}
+.rchips{display:flex;flex-wrap:wrap;gap:8px}
+.rchips>span{border:1px solid #3A3D3B;border-radius:999px;padding:6px 12px;font-size:12px}
+.rbig{display:flex;flex-wrap:wrap;gap:12px 30px;margin-top:auto;padding-top:12px;border-top:1px solid #2C2F2D}
+.rbig-l{font-size:12px;color:#A9ADAA}
+.rbig-v{font-size:32px;font-weight:600}
+.rbig .cur{color:#A9ADAA}
+.rgold{color:var(--gold)}
+.rempty{color:#C9CCCA;font-size:14px;padding:12px 0}
+.rset{background:var(--deep);color:#fff;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.rset .cur{color:#B9D3CE}
+.rkv{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;align-items:flex-start}
+.rset .rkv>div>span,.rset .rkv>span:first-child{color:#B9D3CE}
+.rkv small{display:block;font-size:11px;opacity:.8;margin-top:2px;line-height:1.6}
+.rkv>span.num{white-space:nowrap}
+.rkv.tot{border-top:1px solid rgba(255,255,255,.16);padding-top:10px;font-weight:600}
+.rset .rkv.tot>div>span{color:#fff}
+.rlist .rkv.tot{border-top-color:var(--line)}
+.rkv.sm{font-size:12px}
+.rprog{height:12px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:4px}
+.rprog i{display:block;height:100%;background:var(--gold);border-radius:999px}
+.rsteps{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.rstep{display:grid;grid-template-columns:minmax(130px,240px) minmax(0,1fr) 120px;gap:14px;align-items:center;font-size:13.5px}
+.rstep small{display:block;font-size:11px;color:var(--muted)}
+.rstep>.num{text-align:left}
+.rstep.tot{font-weight:600;border-top:1px solid var(--line);padding-top:10px}
+.rbar{height:26px;background:var(--soft);border-radius:8px;overflow:hidden}
+.rbar i{display:block;height:100%;border-radius:8px}
+.rbar i.in{background:var(--ink)}.rbar i.neg{background:var(--clay)}.rbar i.pos{background:var(--moss)}.rbar i.tot{background:var(--brass)}
+.rtbl h4.sec{display:none}
+.rtbl .scroll{margin-top:10px}
+.rtbl table.det{min-width:680px;font-size:13px}
+.rtbl table.det th{background:transparent;color:var(--muted);font-weight:500;font-size:11.5px}
+.rtbl table.det td{border-bottom-color:var(--line)}
+.rtbl table.det tr.ttl td{background:transparent;border-top:2px solid var(--ink)}
+.rlist{display:flex;flex-direction:column;gap:10px}
+.ritem{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--field);border-radius:14px;padding:12px 14px;font-size:13px}
+.ritem .pill{margin-top:4px}
+.rfoot{margin:0;font-size:12px;color:var(--muted);line-height:1.8;text-align:center}
+@media(max-width:620px){
+ .rstep{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+ .rstep .rbar{grid-column:1/-1;grid-row:2;height:14px}
+ .rbig-v{font-size:26px}.rname{font-size:26px}
+ .rctl .f{max-width:none}
+ .rctl-b{width:100%}.rctl-b .btn{flex:1;justify-content:center}
+}
+/* الأرقام السالبة: علامة الناقص تبقى قبل الرقم داخل النص العربي */
+span.num,b.num,div.num{direction:ltr;unicode-bidi:isolate}
+td.e,td.num,.rstep>.num,.rkv>.num{unicode-bidi:plaintext}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -1427,10 +1487,7 @@ function vDash(){
  const splitBox='<section class="dcard"><h2 class="dh2">كيف انقسم كل ريال</h2>'+
    splitBar(T.my,T.moh,T.own,T.cost)+legendH([T.my,T.moh,T.own,T.cost])+'</section>';
  // ── بطاقات الوحدات ──
- const rule=u=>{ const a=[]; const own=n(u.myOwnPct), mg=n(u.mgmtPct);
-  if(own>=1) a.push('ملكي بالكامل'); else if(own>0) a.push('شراكة · ملكيتي '+Math.round(own*100)+'%');
-  if(mg>0) a.push('إدارة '+Math.round(mg*1000)/10+'%');
-  return a.join(' · ')||'—'; };
+ const rule=unitRuleTxt;
  const ucards=byU.slice().sort((a,b)=>b.my-a.my).map((x,i)=>{
   const cls=n(x.u.myOwnPct)>0?'uc clay':'uc dark';
   return '<article class="'+cls+'">'+
@@ -2380,22 +2437,22 @@ const SNEG=(v,d)=>'<span class="num neg">−'+fmt(Math.abs(v),d==null?2:d)+'</sp
 const SDT=s=>{ if(!s) return '—'; const p=String(s).split('-');
   return p.length===3? '<span class="num">'+p[2]+'/'+p[1]+'</span>' : E(s); };
 
-// ── الملخص ──
-function stmtSummary(D){
+// ── الملخص ── (السطور تُبنى مرة وحدة في stmtSumParts وتُعرض في الكشف وفي الواجهة الجديدة)
+function stmtSumParts(D){
  // كل سطر: [عنوان (نص عادي)، ملاحظة صغيرة (نص عادي)، القيمة (HTML جاهز)، الصنف]
  const SPOS=v=>'<span class="num pos">+'+fmt(v,2)+'</span> <span class="cur">ر.س</span>';
  const row=x=>'<tr'+(x[3]?' class="'+x[3]+'"':'')+'><td>'+E(x[0])+
    (x[1]?'<div class="subnote">'+E(x[1])+'</div>':'')+'</td><td class="v">'+x[2]+'</td></tr>';
  // ① حساب المستحق — السطور تجمع للإجمالي بالضبط
  const A=[];
- A.push(['إجمالي الدخل المحصّل من المنصات','',SR(D.T.base),'']);
- if(D.T.mg>EPS) A.push(['رسوم الإدارة','',SNEG(D.T.mg),'neg']);
- if(D.T.ded>EPS) A.push(['نظافة ومغسلة وصيانة ومستلزمات','',SNEG(D.T.ded),'neg']);
- if(D.T.pt>EPS) A.push(['حصة الشريك من الأرباح','',SNEG(D.T.pt),'neg']);
- if(D.exT>EPS) A.push(['مصروفات دُفعت على حسابك','',SNEG(D.exT),'neg']);
- if(D.clT>EPS) A.push(['تعويضات محصّلة لصالحك','',SPOS(D.clT),'pos']);
+ A.push(['إجمالي الدخل المحصّل من المنصات','',SR(D.T.base),'',D.T.base]);
+ if(D.T.mg>EPS) A.push(['رسوم الإدارة','',SNEG(D.T.mg),'neg',-D.T.mg]);
+ if(D.T.ded>EPS) A.push(['نظافة ومغسلة وصيانة ومستلزمات','',SNEG(D.T.ded),'neg',-D.T.ded]);
+ if(D.T.pt>EPS) A.push(['حصة الشريك من الأرباح','',SNEG(D.T.pt),'neg',-D.T.pt]);
+ if(D.exT>EPS) A.push(['مصروفات دُفعت على حسابك','',SNEG(D.exT),'neg',-D.exT]);
+ if(D.clT>EPS) A.push(['تعويضات محصّلة لصالحك','',SPOS(D.clT),'pos',D.clT]);
  if(Math.abs(D.adj||0)>EPS) A.push(['تسويات',(D.TX||[]).filter(t=>t.kind==='adjust').map(t=>t.note||'').filter(Boolean).join(' · '),
-   D.adj>0?SPOS(D.adj):SNEG(-D.adj),D.adj>0?'pos':'neg']);
+   D.adj>0?SPOS(D.adj):SNEG(-D.adj),D.adj>0?'pos':'neg',D.adj]);
  // ② التسوية (مقاصّة) — الكاش اللي عند المالك يُخصم من حوالته بدل ما يرجّع الفرق ونحوّل له كامل
  const B=[];
  const paidNet=D.trf-D.cashBack;      // صافي ما تحرّك فعلاً (حوالاتنا − ما رجّعه)
@@ -2407,10 +2464,10 @@ function stmtSummary(D){
   B.push(['مبالغ استلمتها كاش من الضيوف',
    'نصيبك منها '+fmt(own,2)+' ر.س'+
    (diff>EPS?' · الفرق '+fmt(diff,2)+' ر.س (رسوم الإدارة'+(D.cashComm>EPS?' وعمولة المنصة':'')+') يُخصم من حوالتك بدل ما ترجّعه':''),
-   SNEG(D.cashT),'neg']);
+   SNEG(D.cashT),'neg',-D.cashT]);
   B.push([net<-EPS?'المبلغ النهائي المستحق علينا منك':'المبلغ النهائي اللي يوصلك',
    'صافي المستحق '+fmt(D.dueT,2)+' − الكاش اللي عندك '+fmt(D.cashT,2),
-   SR(Math.abs(net)),'tot']);
+   SR(Math.abs(net)),'tot',net]);
  }
  if(paidNet>EPS) B.push(['حُوّل لك فعلياً',
    (D.pay>EPS&&D.cashBack<=EPS?(D.TX.filter(t=>t.kind==='pay').length)+' حوالة مسجّلة · ':'')+
@@ -2418,8 +2475,14 @@ function stmtSummary(D){
    (D.cashBack>EPS?'حوالة صافية: نصيبك '+fmt(D.trf,2)+' − فرق الكاش '+fmt(D.cashBack,2)+' · ':'')+
    ((D.exT>EPS||D.clT>EPS)?'نصيبك من الحجوزات المحوَّلة '+fmt(D.trfGross,2)+
      (D.exT>EPS?' − مصروفات '+fmt(D.exT,2):'')+(D.clT>EPS?' + تعويضات '+fmt(D.clT,2):''):''),
-   SNEG(paidNet),'paid']);
- else if(paidNet<-EPS) B.push(['رجّعته لنا','',SPOS(-paidNet),'pos']);
+   SNEG(paidNet),'paid',-paidNet]);
+ else if(paidNet<-EPS) B.push(['رجّعته لنا','',SPOS(-paidNet),'pos',-paidNet]);
+ return {A:A,B:B,net:net,paidNet:paidNet,remain:remain};
+}
+function stmtSummary(D){
+ const P=stmtSumParts(D), A=P.A, B=P.B, remain=P.remain;
+ const row=x=>'<tr'+(x[3]?' class="'+x[3]+'"':'')+'><td>'+E(x[0])+
+   (x[1]?'<div class="subnote">'+E(x[1])+'</div>':'')+'</td><td class="v">'+x[2]+'</td></tr>';
  const rem=Math.abs(remain)>EPS
   ?'<tr class="rem"><td>'+(remain<-EPS?'<b>مستحق علينا منك</b>'+
       '<div class="subnote">استلمت كاش أكثر من نصيبك — الفرق يُرجَّع للإدارة</div>':'المتبقي لك')+
@@ -2525,21 +2588,77 @@ function stmtMarkup(){
   '</div></div>';
 }
 
+// وصف قاعدة القسمة للوحدة (نص عرض فقط)
+function unitRuleTxt(u){ if(!u) return '—'; const a=[]; const own=n(u.myOwnPct), mg=n(u.mgmtPct);
+ if(own>=1) a.push('ملكي بالكامل'); else if(own>0) a.push('شراكة · ملكيتي '+Math.round(own*100)+'%');
+ if(mg>0) a.push('إدارة '+Math.round(mg*1000)/10+'%');
+ return a.join(' · ')||'—'; }
 function vRep(){
  const cx=repCtx(), ms=cx.ms, defM=cx.defM;
- const ctl='<div class="card pad noprint" style="margin-bottom:15px">'+
-  '<div style="display:flex;gap:11px;flex-wrap:wrap;align-items:flex-end">'+
-  '<div style="min-width:145px"><label class="f"><span>الوحدة</span><select data-ui="repU">'+unitOpts(cx.uid2,null,true)+'</select></label></div>'+
-  '<div style="min-width:135px"><label class="f"><span>شهر جاهز</span><select data-act="pickM"><option value="">— اختر —</option>'+
-   (ms.indexOf(defM)>=0?ms:[defM].concat(ms)).map(m=>'<option value="'+m+'">'+E(mLabel(m))+'</option>').join('')+'</select></label></div>'+
-  '<div style="min-width:140px"><label class="f"><span>من تاريخ</span><input type="date" data-ui="repF" value="'+E(cx.from)+'"></label></div>'+
-  '<div style="min-width:140px"><label class="f"><span>إلى تاريخ</span><input type="date" data-ui="repT" value="'+E(cx.to)+'"></label></div>'+
-  '<div style="display:flex;gap:7px;margin-bottom:12px;margin-inline-start:auto">'+
-  '<button class="btn btn-g" data-act="copyRep">نسخ كرسالة</button>'+
-  '<button class="btn btn-p" data-act="print">'+ic.dl+'احفظ PDF</button></div></div>'+
-  '<div style="font-size:11.5px;color:var(--muted);line-height:1.8">اضغط «احفظ PDF» — يفتح الكشف في صفحة مستقلة وتظهر شاشة الطباعة. '+
-  'في الآيفون اختر «حفظ في الملفات» أو باعد بإصبعين على المعاينة ثم شارك ← حفظ PDF. في الكمبيوتر اختر «Save as PDF».</div></div>';
- return ctl+stmtMarkup();
+ const ctl='<section class="dcard rctl noprint">'+
+  '<label class="f"><span>الوحدة</span><select data-ui="repU">'+unitOpts(cx.uid2,null,true)+'</select></label>'+
+  '<label class="f"><span>شهر جاهز</span><select data-act="pickM"><option value="">— اختر —</option>'+
+   (ms.indexOf(defM)>=0?ms:[defM].concat(ms)).map(m=>'<option value="'+m+'">'+E(mLabel(m))+'</option>').join('')+'</select></label>'+
+  '<label class="f"><span>من تاريخ</span><input type="date" data-ui="repF" value="'+E(cx.from)+'"></label>'+
+  '<label class="f"><span>إلى تاريخ</span><input type="date" data-ui="repT" value="'+E(cx.to)+'"></label>'+
+  '<div class="rctl-b"><button class="btn btn-g" data-act="copyRep">نسخ كرسالة</button>'+
+  '<button class="btn btn-p" data-act="print">'+ic.dl+'احفظ PDF</button></div>'+
+  '<div class="dmuted rctl-h">اضغط «احفظ PDF» — يفتح الكشف في صفحة مستقلة وتظهر شاشة الطباعة. '+
+  'في الآيفون اختر «حفظ في الملفات» أو باعد بإصبعين على المعاينة ثم شارك ← حفظ PDF. في الكمبيوتر اختر «Save as PDF».</div></section>';
+ const D=stmtData(), u=D.u;
+ const lock=D.closed?'<div class="'+(D.closed.drift?'warn':'note')+' noprint">🔒 شهر مقفل — المستحق من وقت الإقفال ('+
+   E(new Date(D.closed.at).toLocaleDateString('en-CA'))+').'+
+   (D.closed.drift?' الحسابات الحالية تختلف بـ <b class="num">'+fmt(D.closed.drift,2)+'</b> ر.س — '+
+    '<button class="btn btn-g" style="min-height:32px;font-size:11.5px" data-act="postDrift" data-m="'+D.closed.m+'" data-u="'+E(u?u.id:'')+'">رحّله كتسوية</button>':'')+
+   '</div>':'';
+ const cur='<span class="cur">ر.س</span>';
+ const chips='<div class="rchips"><span>الفترة <span class="num">'+E(D.from)+' — '+E(D.to)+'</span></span>'+
+  '<span>الحجوزات <span class="num">'+D.rows.length+'</span></span><span>الليالي <span class="num">'+D.T.nt+'</span></span></div>';
+ const title='<div class="rhead"><span>قِسمة · كشف حساب مالك</span></div>'+
+  '<div><h1 class="rname">'+E(u?u.name:'—')+'</h1><div class="rsub">المالك: '+E(u&&u.owner?u.owner:'—')+' · '+E(unitRuleTxt(u))+'</div></div>'+chips;
+ if(!D.rows.length&&!D.cls.length&&!D.exs.length)
+  return '<div class="dsh">'+ctl+lock+'<section class="rhero">'+title+'<div class="rempty">ما فيه حركة في هذي الفترة لهذي الوحدة.</div></section></div>';
+ const P=stmtSumParts(D), rem=P.remain;
+ const remTxt=rem<-EPS?'مستحق علينا منك':'المتبقي لك';
+ const hero='<section class="rhero">'+title+
+  '<div class="rbig"><div><div class="rbig-l">صافي المستحق لك</div><div><span class="num rbig-v">'+fmt(D.dueT,2)+'</span> '+cur+'</div></div>'+
+  '<div><div class="rbig-l">'+remTxt+'</div><div class="rgold"><span class="num rbig-v">'+fmt(Math.abs(rem),2)+'</span> '+cur+
+   (Math.abs(rem)<=EPS&&P.B.length?' <span class="rbig-l">— مسدّد بالكامل</span>':'')+'</div></div></div></section>';
+ // التسوية: نفس سطور الكشف
+ const kv=x=>'<div class="rkv'+(x[3]==='tot'?' tot':'')+'"><div><span>'+E(x[0])+'</span>'+(x[1]?'<small>'+E(x[1])+'</small>':'')+'</div>'+
+   '<span class="num">'+(x[4]<-EPS?'−':x[3]==='pos'?'+':'')+fmt(Math.abs(x[4]),2)+' <span class="cur">ر.س</span></span></div>';
+ const base=P.net>EPS?P.net:D.dueT, ratio=base>EPS?Math.max(0,Math.min(1,P.paidNet/base)):0;
+ const settle='<section class="rset"><h2 class="dh2">التسوية</h2>'+
+  kv(['صافي المستحق لك','','','',D.dueT])+P.B.map(kv).join('')+
+  (P.B.length?'':'<div class="rkv"><span>ما فيه تحويلات مسجّلة في الفترة</span><span></span></div>')+
+  '<div class="rprog" role="img" aria-label="'+E('تم تحويل '+Math.round(ratio*100)+'%')+'"><i style="width:'+(ratio*100).toFixed(1)+'%"></i></div>'+
+  '<div class="rkv sm"><span>'+Math.round(ratio*100)+'% محوّل</span><span>'+remTxt+' <b class="num" style="color:var(--gold)">'+fmt(Math.abs(rem),2)+'</b> ر.س</span></div>'+
+  (Math.abs(rem)>EPS&&rem<-EPS?'<div class="rkv sm"><span>استلمت كاش أكثر من نصيبك — الفرق يُرجَّع للإدارة</span><span></span></div>':'')+
+  '</section>';
+ // من الدخل إلى صافي المستحق
+ const mx=Math.max.apply(null,P.A.map(x=>Math.abs(x[4])).concat([Math.abs(D.dueT)]))||1;
+ const step=(lab,note,v,k)=>'<div class="rstep'+(k==='tot'?' tot':'')+'"><span>'+E(lab)+(note?'<small>'+E(note)+'</small>':'')+'</span>'+
+  '<div class="rbar"><i class="'+k+'" style="width:'+Math.max(1.5,Math.abs(v)/mx*100).toFixed(1)+'%"></i></div>'+
+  '<span class="num">'+(k==='neg'?'−':k==='pos'?'+':'')+fmt(Math.abs(v),2)+'</span></div>';
+ const flow='<section class="dcard"><div class="drow"><h2 class="dh2">من الدخل إلى صافي المستحق</h2><span class="dmuted">ر.س</span></div>'+
+  '<div class="rsteps">'+P.A.map((x,i)=>step(x[0],x[1],x[4],i===0?'in':(x[4]<0?'neg':'pos'))).join('')+
+  step('صافي المستحق لك','',D.dueT,'tot')+'</div></section>';
+ const bk=D.rows.length?'<section class="dcard rtbl"><div class="drow"><h2 class="dh2">الحجوزات</h2><span class="dmuted">'+D.rows.length+' حجز · '+D.T.nt+' ليلة</span></div>'+
+  stmtBookings(D)+'</section>':'';
+ const item=(t,sub,v,col,extra)=>'<div class="ritem"><div><div>'+t+'</div><div class="dmuted">'+sub+'</div></div>'+
+  '<div style="text-align:left"><span class="num" style="font-weight:600;color:'+col+'">'+v+'</span>'+(extra||'')+'</div></div>';
+ const exBox=D.exs.length?'<section class="dcard rlist"><div class="drow"><h2 class="dh2">مصروفات دُفعت على حسابك</h2><span class="dmuted">مخصومة من مستحقك</span></div>'+
+  D.exs.map(e=>item(E(e.category)+(e.description?' — '+E(e.description):''),'<span class="num">'+E(e.date)+'</span>',
+   '−'+fmt(ownerCut(e,u),2),'var(--clay)','<div><span class="pill '+(exColl(e)?'ok':'no')+'">'+(exColl(e)?'تم التحصيل':'غير محصّل')+'</span></div>')).join('')+
+  '<div class="rkv tot"><span>الإجمالي</span><span class="num">−'+fmt(D.exT,2)+'</span></div></section>':'';
+ const clBox=D.cls.length?'<section class="dcard rlist"><div class="drow"><h2 class="dh2">تعويضات محصّلة لصالحك</h2><span class="dmuted">مضافة إلى مستحقك</span></div>'+
+  D.cls.map(c=>item(E(claimPlat(c)||'—')+(c.description?' — '+E(c.description):''),
+   '<span class="num">'+E(c.date)+'</span> · المبلغ <span class="num">'+fmt(c.amount,2)+'</span>'+(claimFx(c)?' · فرق العملة <span class="num">'+fmt(claimFx(c),2)+'</span>':''),
+   '+'+fmt(claimOwnerCut(c,u),2),'var(--moss)')).join('')+
+  '<div class="rkv tot"><span>الإجمالي</span><span class="num">+'+fmt(D.clT,2)+'</span></div></section>':'';
+ return '<div class="dsh">'+ctl+lock+'<div class="rgrid">'+hero+settle+'</div>'+flow+bk+
+  ((exBox||clBox)?'<div class="dgrid3">'+exBox+clBox+'</div>':'')+
+  '<p class="rfoot">كل المبالغ بالريال السعودي، محسوبة على صافي التحويل بعد عمولات المنصات. صدر هذا الكشف في <span class="num">'+today()+'</span>.</p></div>';
 }
 
 function vOwn(){
