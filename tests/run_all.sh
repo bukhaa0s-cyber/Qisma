@@ -3,7 +3,7 @@
 # المتطلبات: python3 + playwright (pip install playwright && playwright install chromium)
 set -u -o pipefail
 cd "$(dirname "$0")"
-APP="$(cd .. && pwd)/qisma.html"
+APP="${APP:-$(cd .. && pwd)/qisma.html}"
 FX="$(pwd)/fixtures"
 fail=0
 python3 test_core.py "$APP"                       || fail=1
