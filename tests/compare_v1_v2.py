@@ -170,7 +170,8 @@ def report(ok, name, detail=''):
     print(('PASS ' if ok else 'FAIL ') + name + ('' if ok or not detail else '  -> ' + str(detail)))
 
 
-def run(br, path, seed, is_v2):
+def run(br, path, seed, mode):
+    """mode: 'v1' | 'v2' (الافتراضي: تسجيل دخول وبيانات حقيقية) | 'demo' (?demo=1)"""
     ctx = br.new_context(locale='ar-SA', viewport={'width': 1280, 'height': 900})
     ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith('file:') else r.abort())
     ctx.add_init_script("try{ if(!sessionStorage.getItem('seeded')){ localStorage.clear(); localStorage.setItem('qisma.v2'," +
@@ -178,17 +179,24 @@ def run(br, path, seed, is_v2):
     pg = ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('file://' + path)
+    pg.goto('file://' + path + ('?demo=1' if mode == 'demo' else ''))
     pg.wait_for_timeout(500)
+    gate = None
+    if mode == 'v2':
+        # أول ما يفتح الرابط: لازم تطلع شاشة تسجيل الدخول، والتطبيق على بياناتك الحقيقية (مثل qisma.html)
+        gate = pg.evaluate("""()=>({demo:DEMO, cloud:CLOUD_ENABLED, ls:LS, signIn:!!document.querySelector('[data-act=signIn]'),
+           app:!!document.querySelector('.shell'), demoBar:!!document.querySelector('.demo-bar')})""")
     pg.evaluate("()=>{ authState='in'; render(); }")
     before = pg.evaluate("()=>JSON.stringify(S)")
     errs += pg.evaluate(VISIT)
-    res = pg.evaluate(EXTRACT)
-    res['screen'] = pg.evaluate(SCREEN)
-    res['modals'] = pg.evaluate(MODALS)
+    res = {}
+    if mode != 'demo':
+        res = pg.evaluate(EXTRACT)
+        res['screen'] = pg.evaluate(SCREEN)
+        res['modals'] = pg.evaluate(MODALS)
     after = pg.evaluate("()=>JSON.stringify(S)")
-    extra = {}
-    if is_v2:
+    extra = {'gate': gate}
+    if mode == 'demo':
         extra = pg.evaluate("""()=>{ const r={demo:DEMO, cloud:CLOUD_ENABLED, ls:LS};
           try{ qcol(); r.qcol='open'; }catch(e){ r.qcol='blocked'; }
           return r; }""")
@@ -212,8 +220,13 @@ with sync_playwright() as p:
     except Exception:  # نسخة playwright مختلفة عن المتصفح المثبّت
         br = p.chromium.launch(executable_path='/opt/pw-browsers/chromium')
     for name, seed in DATASETS:
-        r1, e1, st1, _ = run(br, V1, seed, False)
-        r2, e2, st2, x2 = run(br, V2, seed, True)
+        r1, e1, st1, _ = run(br, V1, seed, 'v1')
+        r2, e2, st2, g2 = run(br, V2, seed, 'v2')
+        _, e3, _, x2 = run(br, V2, seed, 'demo')
+        g = g2['gate']
+        report(g['demo'] is False and g['cloud'] is True and g['ls'] == 'qisma.v2' and g['signIn'] and not g['app'] and not g['demoBar'],
+               '[%s] v2 opens on the Google sign-in screen, real data key, cloud on (same as qisma.html)' % name, g)
+        report(not e3, '[%s] v2 ?demo=1 renders every screen without errors' % name, e3[:3])
         report(not e1, '[%s] v1 renders every screen without errors' % name, e1[:3])
         report(not e2, '[%s] v2 renders every screen without errors' % name, e2[:3])
         report(st1 and st2, '[%s] rendering does not change the data (v1=%s v2=%s)' % (name, st1, st2))
@@ -239,9 +252,9 @@ with sync_playwright() as p:
         report(not dm, '[%s] every window keeps all its fields, options, labels, alerts and actions (%d windows)' % (name, len(m1)), dm[:6])
         report(r1['raw'] == r2['raw'], '[%s] raw floats identical too (%d numbers)' % (name, len(r1['raw'])))
         report(x2.get('demo') is True and x2.get('cloud') is False and x2.get('ls') == 'qisma.demo' and x2.get('qcol') == 'blocked',
-               '[%s] v2 demo mode: no cloud, own storage key' % name, x2)
+               '[%s] v2 ?demo=1: no cloud, own storage key' % name, x2)
         report(x2.get('realSame') is True and x2.get('saved') == len(seed['bookings']) + 1,
-               '[%s] v2 demo save went to qisma.demo only; qisma.v2 untouched' % name, x2)
+               '[%s] v2 ?demo=1: a saved booking goes to qisma.demo only; qisma.v2 untouched' % name, x2)
         bad_keys = [k for k in x2.get('keys', []) if k.startswith('qisma') and not k.startswith('qisma.demo') and k != 'qisma.v2']
         report(not bad_keys, '[%s] v2 wrote no other qisma.* keys' % name, bad_keys)
         print('     counts:', c, 'partners:', sorted(r1['out']['pt']))

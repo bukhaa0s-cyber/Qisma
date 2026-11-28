@@ -736,6 +736,25 @@ body[data-theme="dark"] .bm-split{background:#000}
  .dh-t{font-size:26px}
  .dq .btn{min-height:40px}
 }
+/* ── شاشة الدخول ── */
+@keyframes gspin{to{transform:rotate(360deg)}}
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:#06201D;position:relative;overflow:hidden}
+.gate>span[class^="gate-b"]{position:absolute;border-radius:50%;pointer-events:none}
+.gate-b1{width:520px;height:520px;background:#164F47;filter:blur(90px);top:-140px;right:-60px;opacity:.9}
+.gate-b2{width:380px;height:380px;background:#A8802C;filter:blur(110px);bottom:-90px;left:-60px;opacity:.5}
+.gate-b3{width:300px;height:300px;background:#A34A3B;filter:blur(110px);top:40%;left:30%;opacity:.35}
+.gate-c{position:relative;max-width:380px;width:100%;text-align:center;padding:32px 26px;border-radius:30px;color:#fff;
+ background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 30px 60px rgba(0,0,0,.35);
+ -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);animation:qsheet .6s cubic-bezier(.2,1.2,.3,1) both}
+.gate-q{width:60px;height:60px;border-radius:20px;background:#0C3733;border:1px solid rgba(255,255,255,.2);display:inline-flex;align-items:center;justify-content:center;font-size:28px;font-weight:600;margin-bottom:14px}
+.gate h1{margin:0;font-size:32px;font-weight:500}
+.gate-s{margin:4px 0 24px;color:#B9D3CE;font-size:13px}
+.gate-btn{width:100%;justify-content:center;gap:10px;min-height:52px;background:#fff;color:#151716;font-size:14.5px;font-weight:500}
+.gate-btn:hover{background:#F6F4EE}
+.gate-n{margin:14px 0 0;font-size:11.5px;color:#8FB3AC;line-height:1.8}
+.gate-w{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13.5px;color:#B9D3CE}
+.gate-sp{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#E3B65A;animation:gspin .8s linear infinite}
+.gate .warn{background:rgba(163,74,59,.25);border-color:rgba(255,255,255,.15);color:#FBE3DE}
 /* الأرقام السالبة: علامة الناقص تبقى قبل الرقم داخل النص العربي */
 span.num,b.num,div.num{direction:ltr;unicode-bidi:isolate}
 td.e,td.num,.rstep>.num,.rkv>.num{unicode-bidi:plaintext}
@@ -750,17 +769,17 @@ td.e,td.num,.rstep>.num,.rkv>.num{unicode-bidi:plaintext}
 <script>
 "use strict";
 /* ══════════════════════ وضع التجربة (qisma-v2) ══════════════════════
-الواجهة الجديدة تشتغل افتراضياً في «وضع تجربة»:
- • ما تتصل بـ Firebase أبداً (لا قراءة ولا كتابة ولا نسخ احتياطية ولا سجل تعديلات).
- • تخزّن على مفتاح مستقل 'qisma.demo' — ما تكتب على 'qisma.v2' (نسخة بياناتك الحقيقية على الجهاز).
- • أول مرة تنسخ بياناتك المحلية (قراءة فقط) عشان تشوف أرقامك الحقيقية بالشكل الجديد.
- • ?live=1 في الرابط يرجّعها للوضع العادي (نفس qisma.html بالضبط).
+الافتراضي: نفس qisma.html بالضبط — تسجيل دخول Google وبياناتك الحقيقية مع السحابة.
+«وضع تجربة» بس لو الرابط فيه ?demo=1 :
+ • ما يتصل بـ Firebase أبداً (لا قراءة ولا كتابة ولا نسخ احتياطية ولا سجل تعديلات).
+ • يخزّن على مفتاح مستقل 'qisma.demo' — ما يكتب على 'qisma.v2' (نسخة بياناتك الحقيقية على الجهاز).
+ • أول مرة ينسخ بياناتك المحلية (قراءة فقط) عشان تشوف أرقامك الحقيقية بالشكل الجديد.
  • ?demo=reset يعيد نسخ بياناتك المحلية ويمسح تجاربك. */
-const DEMO=(function(){ try{ return new URLSearchParams(location.search).get('live')!=='1'; }catch(e){ return true; } })();
+const DEMO=(function(){ try{ const v=new URLSearchParams(location.search).get('demo'); return v==='1'||v==='reset'; }catch(e){ return false; } })();
 const DEMO_LS='qisma.demo';
 if(DEMO){ try{
  const q=new URLSearchParams(location.search);
- if(q.get('demo')==='reset'){ [DEMO_LS,DEMO_LS+'.sync',DEMO_LS+'.auditq'].forEach(k=>localStorage.removeItem(k)); try{ history.replaceState(null,'',location.pathname); }catch(e){} }
+ if(q.get('demo')==='reset'){ [DEMO_LS,DEMO_LS+'.sync',DEMO_LS+'.auditq'].forEach(k=>localStorage.removeItem(k)); try{ history.replaceState(null,'',location.pathname+'?demo=1'); }catch(e){} }
  if(!localStorage.getItem(DEMO_LS)){ const real=localStorage.getItem('qisma.v2'); if(real) localStorage.setItem(DEMO_LS,real); }
 }catch(e){} }
 /* ══════════════════════ helpers ══════════════════════ */
@@ -3317,14 +3336,14 @@ const TITLES={dash:['لوحة القيادة','صورة كاملة عن أداء
 
 function gateScreen(){
  const checking=authState==='checking';
- return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:var(--deep)">'+
-  '<div class="card pad" style="max-width:380px;width:100%;text-align:center;padding:30px 24px">'+
-  '<h1 class="kufi" style="margin:0 0 6px;font-size:34px;color:var(--deep)">قِسمة</h1>'+
-  '<p style="margin:0 0 22px;color:var(--muted);font-size:13px">إدارة الوحدات السكنية</p>'+
-  (checking?'<p style="font-size:13.5px;color:var(--muted)">جاري التحقق من الدخول…</p>'
-   :(msg?'<div class="warn" style="margin-bottom:14px;text-align:right">'+E(msg)+'</div>':'')+
-    '<button class="btn btn-p" style="width:100%;justify-content:center;padding:12px" data-act="signIn">تسجيل الدخول بـ Google</button>'+
-    '<p style="margin:14px 0 0;font-size:11.5px;color:var(--muted);line-height:1.8">الدخول مقصور على الحساب المصرّح له فقط.</p>')+
+ return '<div class="gate"><span class="gate-b1" aria-hidden="true"></span><span class="gate-b2" aria-hidden="true"></span><span class="gate-b3" aria-hidden="true"></span>'+
+  '<div class="gate-c">'+
+  '<span class="gate-q" aria-hidden="true">ق</span>'+
+  '<h1>قِسمة</h1><p class="gate-s">إدارة الوحدات السكنية</p>'+
+  (checking?'<p class="gate-w"><span class="gate-sp" aria-hidden="true"></span>جاري التحقق من الدخول…</p>'
+   :(msg?'<div class="warn" role="alert" style="margin-bottom:14px;text-align:right">'+E(msg)+'</div>':'')+
+    '<button class="btn gate-btn" data-act="signIn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>تسجيل الدخول بـ Google</button>'+
+    '<p class="gate-n">الدخول مقصور على الحساب المصرّح له فقط.</p>')+
   '</div></div>'+
   (dialog?'<div class="dlg"><div class="dlg-b"><p>'+E(dialog.msg)+'</p></div></div>':'');
 }
