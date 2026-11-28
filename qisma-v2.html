@@ -712,6 +712,10 @@ body[data-theme="dark"] .bm-split{background:#000}
  body[data-theme="dark"] .msheet-g button>span{color:var(--gold)}
  .msheet-g button.on{box-shadow:0 0 0 2px var(--ink) inset}
  .top h2{font-size:22px}
+ /* الجوال: أزرار لوحة القيادة السريعة مخفية (الحجز الجديد من زر + تحت)، و«احفظ الآن» أيقونة بس */
+ .dq{display:none}
+ .bsave .btxt{display:none}
+ .bsave{width:44px;min-height:44px;padding:0;justify-content:center}
 }
 @keyframes qup{from{transform:translateY(105%)}to{transform:none}}
 @media(max-width:620px){
@@ -3293,12 +3297,12 @@ const NAVP={dash:'M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-3H4zM14 7h6V4h-6z',book:'M
  unit:'M3 21V9l9-6 9 6v12M9 21v-6h6v6',price:'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01',log:'M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'};
 function navIcon(id,fb){ return NAVP[id]?'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+NAVP[id]+'"/></svg>':(ic[fb]||''); }
 let _lastView=null;
-// ── شريط الجوال الزجاجي: الرئيسية · الحجوزات · (+ حجز جديد) · التحويلات · المزيد ──
-const MTABS=['dash','book','fab','trf','more'], MMAIN=['dash','book','trf'];
+// ── شريط الجوال الزجاجي: الرئيسية · تقرير المالك · (+ حجز جديد) · التحويلات · المزيد ──
+const MTABS=['dash','rep','fab','trf','more'], MMAIN=['dash','rep','trf'];
 function mobileNav(){
  const mi=MMAIN.indexOf(view)>=0?MTABS.indexOf(view):4;
  const sv=d=>'<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
- const lab={dash:'الرئيسية',book:'الحجوزات',trf:'التحويلات'};
+ const lab={dash:'الرئيسية',rep:'تقرير المالك',trf:'التحويلات'};
  const more=NAVFLAT.filter(x=>MMAIN.indexOf(x[0])<0);
  return '<nav class="mnav" aria-label="القائمة"><span class="mnav-ind" aria-hidden="true" data-i="'+mi+'"></span>'+
   MTABS.map((id,i)=>id==='fab'
@@ -3370,7 +3374,7 @@ function render(){
  if(view==='unit') bar+='<button class="btn btn-p" data-act="newU">'+ic.plus+'أضف وحدة</button>';
  if(view==='cont') bar+='<button class="btn btn-p" data-act="newCt">'+ic.plus+'عقد شهري</button>';
  bar+='<button class="btn btn-g" data-act="theme" title="الوضع الليلي/النهاري">'+((S.theme==='dark')?ic.sun:ic.moon)+'</button>';
- bar+='<button class="btn btn-g" data-act="saveNow">'+ic.dl+'احفظ الآن</button>';
+ bar+='<button class="btn btn-g bsave" data-act="saveNow" aria-label="احفظ الآن" title="احفظ الآن">'+ic.dl+'<span class="btxt">احفظ الآن</span></button>';
 
  clearCaches();
  try{ document.body.setAttribute('data-theme', S.theme==='dark'?'dark':'light'); }catch(e){}
