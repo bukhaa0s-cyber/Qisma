@@ -493,7 +493,7 @@ body[data-theme="dark"] .rhero{background:#000}
  .rstep .rbar{grid-column:1/-1;grid-row:2;height:14px}
  .rbig-v{font-size:26px}.rname{font-size:26px}
  .rctl .f{max-width:none}
- .rctl-b{width:100%}.rctl-b .btn{flex:1;justify-content:center}
+ .rctl-b{width:100%;flex-wrap:wrap}.rctl-b .btn{flex:1;justify-content:center}.rctl-b .rwa{flex-basis:100%;min-height:50px}
 }
 /* ── القائمة الزجاجية العائمة (الكمبيوتر) ── */
 @keyframes qpop{from{opacity:0;transform:translateX(8px) scale(.94)}to{opacity:1;transform:none}}
@@ -759,6 +759,105 @@ body[data-theme="dark"] .bm-split{background:#000}
 .gate-w{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13.5px;color:#B9D3CE}
 .gate-sp{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#E3B65A;animation:gspin .8s linear infinite}
 .gate .warn{background:rgba(163,74,59,.25);border-color:rgba(255,255,255,.15);color:#FBE3DE}
+/* ── معنى واحد لكل لون ──
+ أحمر = متأخر/خطأ · كهرماني = بالانتظار · أخضر = تم · رمادي = ملغي · أسود = مبلغ عادي · ذهبي = لك */
+:root{--late:#A34A3B;--wait:#B07A12;--wait-bg:#FFF0D2;--wait-fg:#6B4E12;--done:#3D8A76}
+body[data-theme="dark"]{--late:#D4776A;--wait:#E0AE4A;--wait-bg:#352B15;--wait-fg:#EBCF8F;--done:#54AE93}
+.dst.cx{background:var(--soft);color:var(--muted)}
+body[data-theme="dark"] .dst.cx{background:var(--soft);color:var(--muted)}
+.pill.no{background:var(--wait-bg);color:var(--wait-fg)}
+.pdf .pill.no{background:#FFF0D2;color:#6B4E12}
+.sdot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.sdot.late{background:var(--late)}.sdot.wait{background:var(--wait)}.sdot.info{background:var(--done)}
+/* المطلوب اليوم */
+.trows{display:flex;flex-direction:column;margin-top:8px}
+.trow{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line);text-align:right;width:100%;border-radius:0}
+.trow:first-child{border-top:0}
+.trow:hover{background:var(--soft)}
+.trow .t{flex:1;min-width:0;font-size:14px}
+.trow .t small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.trow b.num{font-size:15px;font-weight:600;white-space:nowrap}
+.trow .arr{color:var(--muted);font-size:14px;width:14px;text-align:center}
+.tdet{margin-top:10px}
+.tdet .warn{margin:0!important}
+/* ── الجوال: رأس الشاشة سطر واحد ── */
+.msheet-a{display:flex;gap:8px;margin-top:12px}
+.msheet-a .btn{flex:1;justify-content:center;min-height:46px}
+@media(max-width:860px){
+ .top{flex-wrap:wrap;gap:8px}
+ .top .sub,.top [data-act=theme],.top .bsave{display:none}
+ .top h2{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .top>div:first-child{min-width:0;flex:1 1 140px}
+ .sv span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .sv svg{width:0;height:0}
+ .sv::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor;display:inline-block}
+ .top select{max-width:150px}
+ .top input[data-ui=bkQ]{width:110px!important}
+}
+/* ── الجوال: الجداول تصير قوائم (نفس الخانات والأزرار) ── */
+@media(max-width:620px){
+ .bkl{overflow:visible}
+ .bkt{min-width:0!important}
+ .bkt thead{display:none}
+ .bkt,.bkt tbody{display:block}
+ .bkt tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:11px 2px;border-top:1px solid var(--line)}
+ .bkt tbody tr:first-child{border-top:0}
+ .bkt td{display:block;padding:0;border:0;white-space:nowrap;font-size:12px}
+ .bkt tbody tr:hover td{background:transparent}
+ .bkt tr::before,.bkt tr::after{content:'';flex-basis:100%;height:0}
+ .bkt tr::before{order:5}.bkt tr::after{order:10}
+ .bkt .c-unit{order:1;flex:1 1 0;min-width:0;font-size:14px;font-weight:500;white-space:normal}
+ .bkt .c-base{order:2;font-size:14.5px;font-weight:600}
+ .bkt .c-ed{order:3}.bkt .c-del{order:4}
+ .bkt .c-ed .ico,.bkt .c-del .ico{padding:6px}
+ .bkt .c-plat{order:6;color:var(--muted)}
+ .bkt .c-plat .chip{font-size:10.5px}
+ .bkt .c-in{order:7;color:var(--muted)}
+ .bkt .c-out{order:7;color:var(--muted)}
+ .bkt .c-out::before{content:'← '}
+ .bkt .c-nt{order:8;color:var(--muted)}
+ .bkt .c-nt::after{content:' ليال'}
+ .bkt .c-st{order:9;margin-inline-start:auto}
+ .bkt .c-my,.bkt .c-moh,.bkt .c-own{order:11;color:var(--muted)}
+ .bkt .c-my{color:var(--brass)}
+ .bkt [data-l]::before{content:attr(data-l) ' ';color:var(--muted);font-weight:400}
+ .bkt .c-prog{order:12;width:auto!important;margin-inline-start:auto;display:flex;align-items:center;gap:6px}
+ .bkt .c-prog .prog{width:54px}
+ .bkt .c-prog .num{margin:0!important}
+ .dtbl.bkt .c-unit .dav{width:26px;height:26px}
+}
+/* ── الحجز على ثلاث خطوات (الجوال فقط) — كل الخانات موجودة، بس تنعرض خطوة خطوة ── */
+.bsteps,.bnav-next,.bnav-prev{display:none}
+@media(max-width:620px){
+ .bsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 16px 8px}
+ .bsteps button{display:flex;flex-direction:column;gap:5px;text-align:right;font-size:10.5px;color:var(--muted);padding:4px 0}
+ .bsteps i{display:block;height:5px;border-radius:3px;background:var(--soft)}
+ .bsteps button.on i{background:var(--ink)}
+ .bsteps button[aria-current] {color:var(--ink);font-weight:500}
+ .modal[data-step="1"] .bstep:not([data-s="1"]),
+ .modal[data-step="2"] .bstep:not([data-s="2"]),
+ .modal[data-step="3"] .bstep:not([data-s="3"]){display:none}
+ .modal[data-step="all"] .bsteps{display:none}
+ .modal[data-step="1"] footer [data-act=saveM],.modal[data-step="2"] footer [data-act=saveM]{display:none}
+ .modal[data-step="1"] .bnav-next,.modal[data-step="2"] .bnav-next{display:inline-flex;flex:1;justify-content:center;min-height:54px}
+ .modal[data-step="2"] .bnav-prev,.modal[data-step="3"] .bnav-prev{display:inline-flex}
+ .modal[data-step="2"] .bnav-cancel,.modal[data-step="3"] .bnav-cancel{display:none}
+ .modal[data-step] .sheet footer{position:sticky;bottom:0;background:var(--card);z-index:2}
+ .modal[data-step="3"] .bstep[data-s="3"]:empty::before{content:'راجع المبالغ واضغط حفظ.';color:var(--muted);font-size:13px}
+}
+/* ── التحميل وبدون اتصال ── */
+@keyframes skl{to{background-position:-200% 0}}
+.skel{min-height:100vh;background:var(--paper);padding:20px 16px;display:flex;flex-direction:column;gap:14px;max-width:1100px;margin:0 auto}
+.skel i{display:block;border-radius:12px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:skl 1.4s linear infinite}
+.skel .r{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.skel .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:12px}
+.skel-t{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--muted);font-size:12.5px}
+.offbar{display:none}
+body.is-offline .offbar{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:45;
+ align-items:center;gap:8px;background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 16px;font-size:12.5px;max-width:calc(100vw - 24px);box-shadow:0 10px 24px rgba(0,0,0,.18)}
+body.is-offline .offbar::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--gold)}
+@media(max-width:860px){ body.is-offline .offbar{bottom:calc(96px + env(safe-area-inset-bottom))} }
+@media print{.offbar{display:none!important}}
 /* الأرقام السالبة: علامة الناقص تبقى قبل الرقم داخل النص العربي */
 span.num,b.num,div.num{direction:ltr;unicode-bidi:isolate}
 td.e,td.num,.rstep>.num,.rkv>.num{unicode-bidi:plaintext}
@@ -1156,6 +1255,7 @@ function save(now){
  if(now) go(); else { saveSt='saving'; paintSave(); saveTimer=setTimeout(go,250); }
 }
 function paintSave(){
+ try{ document.body.classList.toggle('is-offline', saveSt==='offline'&&CLOUD_ENABLED&&authState==='in'); }catch(e){}
  const el=$('#sv'); if(!el) return;
  const map={
   ok:['var(--moss)',ic.ok, CLOUD_ENABLED?'متزامن':'محفوظ'],
@@ -1619,6 +1719,7 @@ function saveCtModal(d){
 }
 function vDash(){
  const m=ui.dashMonth||'';
+ const f0=v=>fmt(Math.abs(v)<.5?0:v,0);   // اللوحة بأرقام صحيحة (عرض فقط) — الكشوف تبقى بالهللة
  const rows=liveB().map(function(b){ const a=m?fracM(b,m):{f:1,nt:nights(b)};
    return a.f>0?{b:b,u:unitById(b.unitId),r:scaleR(R(b),a.f),nt:a.nt}:null; }).filter(Boolean);
  if(!S.bookings.length) return '<div class="dsh"><section class="dcard dempty">'+
@@ -1654,15 +1755,15 @@ function vDash(){
  const outs=liveB().filter(b=>b.checkout>=t0&&b.checkout<=hz&&turnOut(b)).length;
  const ins=liveB().filter(b=>b.checkin>=t0&&b.checkin<=hz&&turnIn(b)).length;
  const TODO=[];
- if(pendOwner>.5) TODO.push(['تحويلات للملاك',fmt(pendOwner),'trf','var(--clay)']);
- if(pendMoh>.5) TODO.push([ptLabelAll(),fmt(pendMoh),'trf','var(--clay)']);
- if(pendComm>.5) TODO.push(['عمولات مستحقة',fmt(pendComm),'trf','var(--clay)']);
- if(depAll>.5) TODO.push(['تأمينات لم تُرجَع',fmt(depAll),'showDep','var(--brass)']);
+ if(pendOwner>.5) TODO.push(['تحويلات للملاك',f0(pendOwner),'trf','wait']);
+ if(pendMoh>.5) TODO.push([ptLabelAll(),f0(pendMoh),'trf','wait']);
+ if(pendComm>.5) TODO.push(['عمولات مستحقة',f0(pendComm),'trf','wait']);
+ if(depAll>.5) TODO.push(['تأمينات لم تُرجَع',f0(depAll),'showDep','wait']);
  const rentDue=ctDue(7), rentLate=rentDue.filter(b=>b.checkin<t0);
- if(rentLate.length) TODO.push(['إيجارات متأخرة',fmt(rentLate.reduce((a,b)=>a+netOf(b),0)),'cont','var(--clay)']);
- if(rentDue.length>rentLate.length) TODO.push(['إيجارات مستحقة خلال أسبوع',fmt(rentDue.filter(b=>b.checkin>=t0).reduce((a,b)=>a+netOf(b),0)),'cont','var(--brass)']);
- if(outs) TODO.push(['مغادرات خلال يومين',outs+' حجز','cal','var(--moss)']);
- if(ins) TODO.push(['وصول خلال يومين',ins+' حجز','cal','var(--moss)']);
+ if(rentLate.length) TODO.push(['إيجارات متأخرة',f0(rentLate.reduce((a,b)=>a+netOf(b),0)),'cont','late']);
+ if(rentDue.length>rentLate.length) TODO.push(['إيجارات مستحقة خلال أسبوع',f0(rentDue.filter(b=>b.checkin>=t0).reduce((a,b)=>a+netOf(b),0)),'cont','wait']);
+ if(outs) TODO.push(['مغادرات خلال يومين',outs+' حجز','cal','info']);
+ if(ins) TODO.push(['وصول خلال يومين',ins+' حجز','cal','info']);
  const iss=bookingIssues();
 
  /* ═══════ العرض (الواجهة الجديدة) — قراءة فقط من الأرقام اللي فوق ═══════ */
@@ -1693,23 +1794,29 @@ function vDash(){
    '<button class="btn btn-g" data-act="goClose">إغلاق الشهر</button>'+
    '<button class="btn btn-g" data-act="go" data-v="rep">تقرير مالك</button></div></div>'+
   '<div class="dhero-s">'+
-   stat(P.cup,fmt(T.my),'صافي ربحي'+(m?' هذا الشهر':''),cur+delta)+
-   stat(P.bars,fmt(T.base),'إجمالي الدخل',cur)+
+   stat(P.cup,f0(T.my),'صافي ربحي'+(m?' هذا الشهر':''),cur+delta,' title="'+fmt(T.my,2)+' ر.س"')+
+   stat(P.bars,f0(T.base),'إجمالي الدخل',cur,' title="'+fmt(T.base,2)+' ر.س"')+
    stat(P.pie,occP?pct(occP.occ):'—','الإشغال · '+T.nt+' ليلة','')+
   '</div></section>';
- const todoBox=TODO.length?'<section class="dcard dtodo"><h2 class="dh2">المطلوب منك</h2><div class="dtodo-g">'+
-  TODO.map(x=>'<button class="todo" data-act="'+(x[2]==='trf'||x[2]==='cal'||x[2]==='cont'?'go':x[2])+'"'+
-   ((x[2]==='trf'||x[2]==='cal'||x[2]==='cont')?' data-v="'+x[2]+'"':'')+'>'+
-   '<div class="lab">'+E(x[0])+'</div>'+
-   '<div class="val num" style="color:'+x[3]+'">'+x[1]+'</div></button>').join('')+
-  '</div></section>':'';
- const issBanner=iss.length?'<div class="'+(iss.some(x=>x.p.some(y=>y.lvl==='err'))?'warn':'note')+'" style="cursor:pointer" data-act="showIssues">'+
-  '<b>'+iss.length+' حجز فيه ملاحظة</b> — اضغط للتفاصيل والتصحيح.</div>':'';
- const strip=[[ptLabelAll(),fmt(T.moh),1],['نصيب الملاك',fmt(T.own),1],['صافي ربحي بعد المصروفات',fmt(T.my-exMine),1],
+ // ── المطلوب اليوم: كل سطر مهمة وحدة، مرتبة حسب الأهمية؛ التفاصيل تنفتح بالضغط ──
+ const AG=agingLists();
+ const TR=TODO.map(x=>({l:x[0],s:'',v:x[1],sev:x[3],attr:(x[2]==='trf'||x[2]==='cal'||x[2]==='cont')?'data-act="go" data-v="'+x[2]+'"':'data-act="'+x[2]+'"'}));
+ const agOpen=ui.dashAging==='1', agAttr='data-act="uiSet" data-k="dashAging" data-v="'+(agOpen?'':'1')+'" aria-expanded="'+(agOpen?'true':'false')+'"';
+ if(AG.recv.length) TR.push({l:AG.recv.length+' حجز «قيد التحصيل» متأخر',s:'أقدمها من '+AG.recv[0].d+' يوم بعد الخروج',v:f0(AG.recv.reduce((a,x)=>a+netOf(x.b),0)),sev:'late',attr:agAttr,tog:1});
+ if(AG.dep.length) TR.push({l:AG.dep.length+' تأمين ما رجع للضيف',s:'أكثر من '+AGE_DEP+' أيام بعد الخروج',v:f0(AG.dep.reduce((a,x)=>a+depHeld(x.b),0)),sev:'late',attr:agAttr,tog:1});
+ if(iss.length) TR.push({l:iss.length+' حجز فيه ملاحظة',s:'اضغط للتفاصيل والتصحيح',v:'',sev:iss.some(x=>x.p.some(y=>y.lvl==='err'))?'late':'wait',attr:'data-act="showIssues"'});
+ const SEV={late:0,wait:1,info:2};
+ TR.sort((a,b)=>SEV[a.sev]-SEV[b.sev]);
+ const todayBox=TR.length?'<section class="dcard dtoday"><div class="drow"><h2 class="dh2">المطلوب اليوم</h2><span class="dmuted">'+TR.length+'</span></div>'+
+  '<div class="trows">'+TR.map(x=>'<button class="trow" '+x.attr+'><span class="sdot '+x.sev+'" aria-hidden="true"></span>'+
+   '<span class="t">'+E(x.l)+(x.s?'<small>'+E(x.s)+'</small>':'')+'</span>'+(x.v?'<b class="num">'+x.v+'</b>':'')+
+   '<span class="arr" aria-hidden="true">'+(x.tog?(agOpen?'▴':'▾'):'‹')+'</span></button>').join('')+'</div>'+
+  (agOpen&&(AG.recv.length||AG.dep.length)?'<div class="tdet">'+agingBox()+'</div>':'')+'</section>':'';
+ const strip=[[ptLabelAll(),f0(T.moh),1,T.moh],['نصيب الملاك',f0(T.own),1,T.own],['صافي ربحي بعد المصروفات',f0(T.my-exMine),1,T.my-exMine],
    ['عدد الحجوزات',String(rows.length),0],['الليالي',String(T.nt),0]];
- const stripH='<div class="dstrip">'+strip.map(k=>'<div class="kpi"><div class="lab">'+E(k[0])+'</div><div class="val num">'+k[1]+(k[2]?cur:'')+'</div></div>').join('')+
+ const stripH='<div class="dstrip">'+strip.map(k=>'<div class="kpi"'+(k[3]!=null?' title="'+fmt(k[3],2)+' ر.س"':'')+'><div class="lab">'+E(k[0])+'</div><div class="val num">'+k[1]+(k[2]?cur:'')+'</div></div>').join('')+
   '<div class="kpi'+(heldAll>0?' kpi-act':'')+'"'+(heldAll>0?' data-act="showDep" role="button" tabindex="0"':'')+'><div class="lab">تأمينات محتجزة'+
-   (heldAll>0?' <span style="color:var(--brass)">▸ التفاصيل</span>':'')+'</div><div class="val num">'+fmt(heldAll)+cur+'</div></div></div>';
+   (heldAll>0?' <span style="color:var(--brass)">▸ التفاصيل</span>':'')+'</div><div class="val num">'+f0(heldAll)+cur+'</div></div></div>';
  // ── منحنى الدخل الشهري ──
  let chart='';
  if(ks.length>1){
@@ -1732,10 +1839,10 @@ function vDash(){
   chart='<section class="dcard dchart">'+
    '<div class="drow"><h2 class="dh2">الدخل وصافي ربحي شهرياً</h2>'+
    '<div role="group" aria-label="الفترة" class="dseg">'+seg.map(x=>'<button data-act="uiSet" data-k="dashR" data-v="'+x[0]+'"'+(rg===x[0]?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+x[1]+'</button>').join('')+'</div></div>'+
-   '<div class="dbig"><span class="num">'+fmt(sumB)+'</span>'+cur+
-   '<span class="dmuted">خلال '+L.length+' شهر · صافي ربحي <b class="num">'+fmt(sumM)+'</b> · أعلى شهر '+E(mLabel(best))+'</span></div>'+
+   '<div class="dbig"><span class="num">'+f0(sumB)+'</span>'+cur+
+   '<span class="dmuted">خلال '+L.length+' شهر · صافي ربحي <b class="num">'+f0(sumM)+'</b> · أعلى شهر '+E(mLabel(best))+'</span></div>'+
    '<div class="dleg"><span><i style="background:var(--clay)"></i>إجمالي الدخل</span><span><i style="background:var(--gold)"></i>صافي ربحي</span></div>'+
-   '<div dir="ltr" class="dplot"><svg role="img" aria-label="'+E('الدخل الشهري: '+L.map(k=>mLabel(k)+' '+fmt(ser[k].base)).join('، '))+'" viewBox="0 0 '+W+' '+(H+8)+'" preserveAspectRatio="none">'+
+   '<div dir="ltr" class="dplot"><svg role="img" aria-label="'+E('الدخل الشهري: '+L.map(k=>mLabel(k)+' '+f0(ser[k].base)).join('، '))+'" viewBox="0 0 '+W+' '+(H+8)+'" preserveAspectRatio="none">'+
     '<defs><linearGradient id="dfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A34A3B" stop-opacity=".22"/><stop offset="1" stop-color="#A34A3B" stop-opacity="0"/></linearGradient></defs>'+
     '<line x1="0" y1="'+y(0)+'" x2="'+W+'" y2="'+y(0)+'" stroke="var(--line)" vector-effect="non-scaling-stroke"/>'+
     (hi>=0?'<line x1="'+pb[hi][0]+'" y1="0" x2="'+pb[hi][0]+'" y2="'+H+'" stroke="var(--ink)" stroke-opacity=".25" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>':'')+
@@ -1744,7 +1851,7 @@ function vDash(){
     '<path d="'+dM+'" fill="none" stroke="#C99A3A" stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>'+
    '</svg>'+
    '<div class="dpts">'+L.map((k,i)=>'<span class="dpt'+(i===hi?' on':'')+'" style="left:'+(pb[i][0]/W*100).toFixed(2)+'%;top:'+(pb[i][1]/(H+8)*100).toFixed(2)+'%" title="'+
-     E(mLabel(k)+' — الدخل '+fmt(ser[k].base)+' · ربحي '+fmt(ser[k].my))+'"></span>').join('')+'</div>'+
+     E(mLabel(k)+' — الدخل '+f0(ser[k].base)+' · ربحي '+f0(ser[k].my))+'"></span>').join('')+'</div>'+
    '<div class="dmonths">'+L.map((k,i)=>'<span'+(i===hi?' class="on"':'')+'>'+E(MA[+k.split('-')[1]-1])+(k.slice(5)==='01'||i===0?' <small>'+k.slice(0,4)+'</small>':'')+'</span>').join('')+'</div>'+
    '</div></section>';
  }
@@ -1757,10 +1864,10 @@ function vDash(){
   return '<article class="'+cls+'">'+
    '<div class="uc-m"><span>'+E(x.u.owner||'—')+'</span><span>'+x.c+' حجز · '+x.nt+' ليلة</span></div>'+
    '<div class="uc-n">'+E(x.u.name)+'</div><div class="uc-r">'+E(rule(x.u))+'</div>'+
-   '<div class="uc-b"><div><div><span class="num uc-v">'+fmt(x.my)+'</span> <span class="uc-c">ر.س</span></div><div class="uc-r">صافي ربحي</div></div>'+
+   '<div class="uc-b"><div><div><span class="num uc-v">'+f0(x.my)+'</span> <span class="uc-c">ر.س</span></div><div class="uc-r">صافي ربحي</div></div>'+
    (i===0&&byU.length>1?'<span class="uc-badge">الأعلى</span>':'')+'</div>'+
-   '<div class="uc-g"><span>الدخل<b class="num">'+fmt(x.base)+'</b></span><span>المالك<b class="num">'+fmt(x.own)+'</b></span>'+
-   '<span>'+E(ptShort())+'<b class="num">'+fmt(x.moh)+'</b></span><span>تكاليف<b class="num">'+fmt(x.cost)+'</b></span></div>'+
+   '<div class="uc-g"><span>الدخل<b class="num">'+f0(x.base)+'</b></span><span>المالك<b class="num">'+f0(x.own)+'</b></span>'+
+   '<span>'+E(ptShort())+'<b class="num">'+f0(x.moh)+'</b></span><span>تكاليف<b class="num">'+f0(x.cost)+'</b></span></div>'+
    splitBar(x.my,x.moh,x.own,x.cost,1)+'</article>';
  });
  const idle=unitsActive.filter(u=>!byU.some(x=>x.u.id===u.id)).map(u=>'<article class="uc idle">'+
@@ -1783,18 +1890,18 @@ function vDash(){
     (r>0?'<path d="M15 100a80 80 0 0 1 160 0" fill="none" stroke="#E3B65A" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+L0+'" stroke-dashoffset="'+(L0*(1-r)).toFixed(1)+'"/>':'')+
     '<text x="95" y="86" text-anchor="middle" fill="#fff" font-size="30" font-weight="600">'+pct(r)+'</text>'+
     '<text x="95" y="104" text-anchor="middle" fill="#B9D3CE" font-size="11">محوّل</text></svg></div>'+
-   '<div class="dkv"><span>مستحق '+(m?'الشهر':'الفترة')+'</span><span><b class="num">'+fmt(due)+'</b> ر.س</span></div>'+
-   '<div class="dkv"><span>تم تحويله</span><span><b class="num">'+fmt(paid)+'</b> ر.س</span></div>'+
-   '<div class="dkv"><span>المتبقي</span><span style="color:var(--gold)"><b class="num">'+fmt(bal)+'</b> ر.س</span></div></section>';
+   '<div class="dkv"><span>مستحق '+(m?'الشهر':'الفترة')+'</span><span><b class="num">'+f0(due)+'</b> ر.س</span></div>'+
+   '<div class="dkv"><span>تم تحويله</span><span><b class="num">'+f0(paid)+'</b> ر.س</span></div>'+
+   '<div class="dkv"><span>المتبقي</span><span style="color:var(--gold)"><b class="num">'+f0(bal)+'</b> ر.س</span></div></section>';
  }
  // ── الدخل حسب المنصة ──
  const byP={}; rows.forEach(x=>{ const k=x.b.platform||'أخرى'; byP[k]=byP[k]||{v:0,c:0}; byP[k].v+=x.r.base; byP[k].c++; });
  const PK=Object.keys(byP).sort((a,b)=>byP[b].v-byP[a].v), PC=['#A34A3B','#151716','#A8802C','#0C3733','#3D8A76','#6B86A8','#8E8B84','#C9A27E'];
  const pTot=PK.reduce((a,k)=>a+Math.max(0,byP[k].v),0)||1;
  const platBox='<section class="dcard"><h2 class="dh2">الدخل حسب المنصة</h2>'+
-  '<div class="dbig sm"><span class="num">'+fmt(T.base)+'</span>'+cur+'<span class="dmuted">من '+rows.length+' حجز</span></div>'+
+  '<div class="dbig sm"><span class="num">'+f0(T.base)+'</span>'+cur+'<span class="dmuted">من '+rows.length+' حجز</span></div>'+
   '<div class="dpbar" role="img" aria-label="'+E(PK.map(k=>k+' '+Math.round(byP[k].v/pTot*100)+'%').join('، '))+'">'+
-   PK.filter(k=>byP[k].v>0).map((k,i)=>'<div style="flex:'+byP[k].v.toFixed(2)+';background:'+PC[PK.indexOf(k)%PC.length]+'" title="'+E(k+': '+fmt(byP[k].v))+'"></div>').join('')+'</div>'+
+   PK.filter(k=>byP[k].v>0).map((k,i)=>'<div style="flex:'+byP[k].v.toFixed(2)+';background:'+PC[PK.indexOf(k)%PC.length]+'" title="'+E(k+': '+f0(byP[k].v))+'"></div>').join('')+'</div>'+
   '<div class="dplist">'+PK.map((k,i)=>'<span><i style="background:'+PC[i%PC.length]+'"></i>'+E(k)+' · '+Math.round(Math.max(0,byP[k].v)/pTot*100)+'% <small class="num">('+byP[k].c+')</small></span>').join('')+'</div></section>';
  // ── سحوبات PayPal ──
  const BT=(S.batches||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,2);
@@ -1803,11 +1910,11 @@ function vDash(){
   '<button class="dlink" data-act="go" data-v="trf" aria-label="فتح التحويلات">'+svg(P.arrow)+'</button></div>'+
   (BT.length?'<div class="dpp">'+BT.map((bt,i)=>{ const e=batchElig(bt);
     return '<button class="dpp-i'+(i===0?' on':'')+'" data-act="editP" data-id="'+E(bt.id)+'"><span class="dpp-l">سحبة '+E(bt.date)+'</span>'+
-     '<span class="num dpp-v">'+fmt(bt.sar)+' <small>ر.س</small></span>'+
-     '<span class="dpp-l">فرق صرف <span class="num">'+(e.gain>=0?'+':'')+fmt(e.gain,2)+'</span></span></button>'; }).join('')+'</div>'
+     '<span class="num dpp-v">'+f0(bt.sar)+' <small>ر.س</small></span>'+
+     '<span class="dpp-l">فرق صرف <span class="num">'+(e.gain>=0?'+':'')+f0(e.gain,2)+'</span></span></button>'; }).join('')+'</div>'
    :'<div class="dmuted" style="padding:6px 0">ما سجّلت أي سحبة بعد.</div>')+
   '<button class="dkv dkv-b" data-act="newP"><span>+ سحبة جديدة</span><span></span></button>'+
-  '<button class="dkv dkv-b" data-act="showDep"'+(heldAll>0?'':' disabled')+'><span>تأمينات محتجزة (أمانة)</span><span><b class="num">'+fmt(heldAll)+'</b> ر.س</span></button>'+
+  '<button class="dkv dkv-b" data-act="showDep"'+(heldAll>0?'':' disabled')+'><span>تأمينات محتجزة (أمانة)</span><span><b class="num">'+f0(heldAll)+'</b> ر.س</span></button>'+
   '<button class="dkv dkv-b" data-act="go" data-v="exp"><span>مطالبات تعويض مفتوحة</span><span'+(openCl?' style="color:var(--clay)"':'')+'><b class="num">'+openCl+'</b></span></button></section>';
  // ── آخر الحجوزات ──
  const SF=ui.dashF||'all';
@@ -1818,15 +1925,15 @@ function vDash(){
  const recentBox='<section class="dcard"><div class="drow"><h2 class="dh2">آخر الحجوزات</h2>'+
   '<div class="qact" style="margin:0"><button class="btn btn-g" data-act="go" data-v="book">كل الحجوزات</button><button class="btn btn-p" data-act="newBQ">'+ic.plus+'حجز جديد</button></div></div>'+
   '<div role="group" aria-label="تصفية حسب الحالة" class="dseg" style="margin:12px 0 4px">'+FL.map(x=>'<button data-act="uiSet" data-k="dashF" data-v="'+x[0]+'"'+(SF===x[0]?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+x[1]+'</button>').join('')+'</div>'+
-  (recent.length?'<div class="scroll"><table class="dtbl"><thead><tr><th>الوحدة</th><th>المنصة</th><th>الدخول</th><th>الليالي</th><th>الدخل</th><th>ربحي</th><th>الحالة</th><th></th></tr></thead><tbody>'+
+  (recent.length?'<div class="scroll bkl"><table class="dtbl bkt"><thead><tr><th>الوحدة</th><th>المنصة</th><th>الدخول</th><th>الليالي</th><th>الدخل</th><th>ربحي</th><th>الحالة</th><th></th></tr></thead><tbody>'+
    recent.map(b=>{ const u=unitById(b.unitId), r=u?calc(b,u):null;
-    return '<tr><td><span class="dav">'+E(((u&&u.name)||'؟').trim().charAt(0))+'</span>'+E(u?u.name:'—')+(b.apt?' <span class="chip">'+E(b.apt)+'</span>':'')+'</td>'+
-     '<td class="dmuted">'+E(b.platform)+'</td><td class="num">'+E(b.checkin)+'</td><td class="num">'+nights(b)+'</td>'+
-     '<td><b class="num">'+(r?fmt(r.base):'—')+'</b></td><td class="num" style="color:var(--brass)">'+(r?fmt(r.myNet):'—')+'</td>'+
-     '<td><span class="dst '+(chipC[b.status]||'')+'">● '+E(b.status||'—')+'</span></td>'+
-     '<td><button class="ico" data-act="editB" data-id="'+E(b.id)+'" aria-label="تعديل الحجز">'+ic.pen+'</button></td></tr>'; }).join('')+
+    return '<tr><td class="c-unit"><span class="dav">'+E(((u&&u.name)||'؟').trim().charAt(0))+'</span>'+E(u?u.name:'—')+(b.apt?' <span class="chip">'+E(b.apt)+'</span>':'')+'</td>'+
+     '<td class="dmuted c-plat">'+E(b.platform)+'</td><td class="num c-in">'+E(b.checkin)+'</td><td class="num c-nt">'+nights(b)+'</td>'+
+     '<td class="c-base"><b class="num">'+(r?f0(r.base):'—')+'</b></td><td class="num c-my" data-l="ربحي" style="color:var(--brass)">'+(r?f0(r.myNet):'—')+'</td>'+
+     '<td class="c-st"><span class="dst '+(chipC[b.status]||'')+'">● '+E(b.status||'—')+'</span></td>'+
+     '<td class="c-ed"><button class="ico" data-act="editB" data-id="'+E(b.id)+'" aria-label="تعديل الحجز">'+ic.pen+'</button></td></tr>'; }).join('')+
    '</tbody></table></div>':'<div class="empty" style="padding:28px">ما فيه حجوزات مطابقة.</div>')+'</section>';
- return '<div class="dsh">'+hero+todoBox+agingBox()+issBanner+stripH+chart+unitsBox+
+ return '<div class="dsh">'+hero+todayBox+stripH+chart+unitsBox+
   '<div class="dgrid3">'+ptBox+splitBox+platBox+ppBox+'</div>'+recentBox+'</div>';
 }
 
@@ -1837,7 +1944,7 @@ function vBook(){
    return [(u&&u.name)||'',b.platform,b.ref,b.apt,b.notes].join(' ').toLowerCase().indexOf(q)>=0;})
   .sort((a,b)=>String(b.checkin).localeCompare(String(a.checkin)));
  if(!list.length) return '<div class="card empty">ما فيه حجوزات مطابقة. اضغط «حجز جديد» عشان تضيف.</div>';
- return '<div class="card scroll"><table><thead><tr>'+
+ return '<div class="card scroll bkl"><table class="bkt"><thead><tr>'+
   '<th>الدخول</th><th>الخروج</th><th>الوحدة</th><th>المنصة</th><th>ليالي</th><th>الدخل</th>'+
   '<th>ربحي</th><th>'+E(ptShort())+'</th><th>المالك</th><th>التحويلات</th><th></th><th></th></tr></thead><tbody>'+
   list.map(b=>{
@@ -1846,21 +1953,21 @@ function vBook(){
    const dup=S.bookings.filter(x=>x.unitId===b.unitId&&x.checkin===b.checkin&&
      Math.abs(n(x.net)-n(b.net))<.01&&nights(x)===nights(b)).length>1;
    const iss=checkBooking(b);
-   return '<tr><td class="num">'+E(b.checkin)+
+   return '<tr><td class="num c-in">'+E(b.checkin)+
     (b.notes&&b.notes.indexOf('⚠')===0?' <span title="'+E(b.notes)+'" style="color:var(--clay)">⚠</span>':'')+
     (dup?' <span class="dup">مكرر؟</span>':'')+
     (iss.length?' <span class="dup" title="'+E(iss.map(x=>x.msg).join(' · '))+'" style="background:'+
       (iss.some(x=>x.lvl==='err')?'#FBEDEA':'#FBF7EC')+'">'+(iss.some(x=>x.lvl==='err')?'⛔':'⚠')+'</span>':'')+'</td>'+
-    '<td class="num">'+E(b.checkout)+'</td>'+
-    '<td>'+E(u?u.name:'—')+(b.apt?' <span class="chip">'+E(b.apt)+'</span>':'')+'</td>'+
-    '<td><span class="chip">'+E(b.platform)+'</span></td><td class="num">'+nights(b)+'</td>'+
-    '<td class="num">'+fmt(r.base)+'</td>'+
-    '<td class="num" style="color:'+C.my+';font-weight:600">'+fmt(r.myNet)+'</td>'+
-    '<td class="num">'+fmt(r.moh)+'</td><td class="num">'+fmt(r.ownerNet)+'</td>'+
-    '<td style="width:90px"><div class="prog"><i style="width:'+(st.length?done/st.length*100:0)+'%"></i></div>'+
+    '<td class="num c-out">'+E(b.checkout)+'</td>'+
+    '<td class="c-unit">'+E(u?u.name:'—')+(b.apt?' <span class="chip">'+E(b.apt)+'</span>':'')+'</td>'+
+    '<td class="c-plat"><span class="chip">'+E(b.platform)+'</span></td><td class="num c-nt">'+nights(b)+'</td>'+
+    '<td class="num c-base">'+fmt(r.base)+'</td>'+
+    '<td class="num c-my" data-l="ربحي" style="color:'+C.my+';font-weight:600">'+fmt(r.myNet)+'</td>'+
+    '<td class="num c-moh" data-l="'+E(ptShort())+'">'+fmt(r.moh)+'</td><td class="num c-own" data-l="المالك">'+fmt(r.ownerNet)+'</td>'+
+    '<td class="c-prog" style="width:90px"><div class="prog"><i style="width:'+(st.length?done/st.length*100:0)+'%"></i></div>'+
     '<div class="num" style="font-size:10px;color:var(--muted);margin-top:3px">'+done+'/'+st.length+'</div></td>'+
-    '<td><button class="ico" data-act="editB" data-id="'+b.id+'">'+ic.pen+'</button></td>'+
-    '<td><button class="ico" data-act="delRow" data-id="'+b.id+'" style="color:var(--clay)">'+ic.tr+'</button></td></tr>';
+    '<td class="c-ed"><button class="ico" data-act="editB" data-id="'+b.id+'" aria-label="تعديل">'+ic.pen+'</button></td>'+
+    '<td class="c-del"><button class="ico" data-act="delRow" data-id="'+b.id+'" style="color:var(--clay)" aria-label="حذف">'+ic.tr+'</button></td></tr>';
   }).join('')+'</tbody></table></div>';
 }
 
@@ -2879,8 +2986,11 @@ function vRep(){
    (ms.indexOf(defM)>=0?ms:[defM].concat(ms)).map(m=>'<option value="'+m+'">'+E(mLabel(m))+'</option>').join('')+'</select></label>'+
   '<label class="f"><span>من تاريخ</span><input type="date" data-ui="repF" value="'+E(cx.from)+'"></label>'+
   '<label class="f"><span>إلى تاريخ</span><input type="date" data-ui="repT" value="'+E(cx.to)+'"></label>'+
-  '<div class="rctl-b"><button class="btn btn-g" data-act="copyRep">نسخ كرسالة</button>'+
-  '<button class="btn btn-p" data-act="print">'+ic.dl+'احفظ PDF</button></div>'+
+  (function(){ const uu=cx.u, ph=uu&&String(uu.ownerPhone||'').replace(/[^\d]/g,'');
+   return '<div class="rctl-b">'+(ph?'<button class="btn btn-p rwa" data-act="waRep"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.2A8.5 8.5 0 1 1 20 11.5z"/></svg>أرسل لـ'+E(uu.owner||'المالك')+' في واتساب</button>':'')+
+    '<button class="btn btn-g" data-act="copyRep">نسخ كرسالة</button>'+
+    '<button class="btn '+(ph?'btn-g':'btn-p')+'" data-act="print">'+ic.dl+'PDF</button></div>'+
+    (ph?'':'<div class="dmuted rctl-h">لإرسال الكشف بواتساب بضغطة: أضف جوال المالك من شاشة «الوحدات».</div>'); })()+
   '<div class="dmuted rctl-h">اضغط «احفظ PDF» — يفتح الكشف في صفحة مستقلة وتظهر شاشة الطباعة. '+
   'في الآيفون اختر «حفظ في الملفات» أو باعد بإصبعين على المعاينة ثم شارك ← حفظ PDF. في الكمبيوتر اختر «Save as PDF».</div></section>';
  const D=stmtData(), u=D.u;
@@ -3074,7 +3184,7 @@ function bookingModal(d){
     '<div style="font-size:11.5px;color:var(--muted);margin-top:8px">يعبّي رقم الحجز والتواريخ والصافي والضيف — وما يحفظ شي. راجع وبعدين اضغط حفظ.</div></div>'
    :'<button type="button" class="btn btn-g" style="width:100%;justify-content:center" data-act="pasteTog">📋 الصق إيميل Airbnb وعبّي النموذج تلقائياً</button>')+
   '</div>'):'';
- return pasteBox+'<div class="g2"><label class="f"><span>الوحدة</span><select data-b="unitId"><option value="">— اختر —</option>'+unitOpts(d.unitId)+'</select></label>'+
+ return '<div class="bstep" data-s="1">'+pasteBox+'<div class="g2"><label class="f"><span>الوحدة</span><select data-b="unitId"><option value="">— اختر —</option>'+unitOpts(d.unitId)+'</select></label>'+
  '<label class="f"><span>الشقة / الغرفة</span><input data-b="apt" value="'+E(d.apt||'')+'" placeholder="اختياري"></label></div>'+
  '<div class="f"><span>المنصة</span><div class="bm-plats" role="group" aria-label="المنصة">'+
   PLAT.map(p=>'<button type="button" class="bm-pl'+(p===d.platform?' on':'')+'" data-act="pickPlat" data-v="'+E(p)+'" aria-pressed="'+(p===d.platform?'true':'false')+'">'+E(p)+'</button>').join('')+
@@ -3086,14 +3196,15 @@ function bookingModal(d){
  '<div class="bm-dates">'+(d.checkin?'<span>الدخول <span class="num">'+E(d.checkin)+'</span></span>'+
    '<span>الخروج <span class="num">'+(d.checkout?E(d.checkout):'…')+'</span></span>'+(d.checkout?'<span class="on">'+nt+' ليال</span>':'')
    :'<span>لم تختر بعد</span>')+'</div></div></div>'+
- '<div class="g3"><label class="f key"><span>صافي التحويل'+tipB('net')+'</span><input type="number" step="0.01" data-b="net" value="'+E(d.net)+'"></label>'+
+ '</div><div class="bstep" data-s="2">'+
+ '<div class="g3"><label class="f key"><span>صافي التحويل'+tipB('net')+'</span><input type="number" step="0.01" inputmode="decimal" data-b="net" value="'+E(d.net)+'"></label>'+
  '<label class="f"><span>ربح العملة'+((u&&u.fxMode&&u.fxMode!=='off'&&viaPP(d))?
  ' <span style="color:var(--moss)">(تلقائي — '+(u.fxMode==='mine'?'لك بالكامل':'مشترك')+')</span>':'')+'</span>'+
- '<input type="number" step="0.01" data-b="fx" value="'+E(d.fx==null?'':d.fx)+'" placeholder="'+
+ '<input type="number" step="0.01" inputmode="decimal" data-b="fx" value="'+E(d.fx==null?'':d.fx)+'" placeholder="'+
  ((u&&u.fxMode&&u.fxMode!=='off'&&viaPP(d))?'يُحسب من سحبة PayPal':'0')+'"></label>'+
  '<label class="f"><span>سعر الضيف'+tipB('gross')+(d.platform==='Booking'?' <span style="color:var(--brass)">(مطلوب)</span>':'')+'</span>'+
- '<input type="number" step="0.01" data-b="gross" value="'+E(d.gross)+'"></label>'+
- '<label class="f"><span>عمولة '+E(d.platform)+' (قبل الضريبة)'+tipB('commission')+'</span><input type="number" step="0.01" data-b="commission" value="'+E(d.commission)+'"></label>'+
+ '<input type="number" step="0.01" inputmode="decimal" data-b="gross" value="'+E(d.gross)+'"></label>'+
+ '<label class="f"><span>عمولة '+E(d.platform)+' (قبل الضريبة)'+tipB('commission')+'</span><input type="number" step="0.01" inputmode="decimal" data-b="commission" value="'+E(d.commission)+'"></label>'+
  '<label class="f"><span>ضريبة القيمة المضافة</span><select data-b="commVat">'+
  '<option value="yes"'+(d.commVat===true?' selected':'')+'>+15% تُضاف</option>'+
  '<option value="no"'+(d.commVat===true?'':' selected')+'>شامل الضريبة أصلاً</option></select></label>'+
@@ -3101,8 +3212,8 @@ function bookingModal(d){
   'المبلغ الفعلي اللي تحوّله لـ'+E(d.platform)+': <b class="num">'+fmt(commDue(d),2)+'</b> ر.س'+
   (d.commVat===true?' <span style="color:var(--muted)">('+fmt(d.commission,2)+' + ضريبة '+fmt(n(d.commission)*VAT,2)+')</span>':'')+
   '</div>':'')+
- '<label class="f"><span>النظافة</span><input type="number" step="0.01" data-b="clean" value="'+E(d.clean)+'"></label>'+
- '<label class="f"><span>المغسلة</span><input type="number" step="0.01" data-b="laundry" value="'+E(d.laundry)+'"></label></div>'+
+ '<label class="f"><span>النظافة</span><input type="number" step="0.01" inputmode="decimal" data-b="clean" value="'+E(d.clean)+'"></label>'+
+ '<label class="f"><span>المغسلة</span><input type="number" step="0.01" inputmode="decimal" data-b="laundry" value="'+E(d.laundry)+'"></label></div>'+
  '<button type="button" class="btn bm-more" '+
  'data-act="togAdv">'+(ui.advB?'▴ إخفاء الخيارات الإضافية':'▾ خيارات إضافية — تأمين'+(cashOk(d)?' · كاش':'')+(REF_REQ(d.platform)?'':' · رقم الحجز')+' · ملاحظات')+'</button>'+
  (ui.advB?(
@@ -3124,8 +3235,8 @@ function bookingModal(d){
    '</div>':'')+
  '</div>':'')+
  '<div class="g3" style="background:var(--paper);border-radius:9px;padding:12px 12px 0;margin-bottom:12px">'+
- '<label class="f"><span>مبلغ التأمين المستلم'+tipB('deposit')+'</span><input type="number" step="0.01" data-b="deposit" value="'+E(d.deposit==null?'':d.deposit)+'" placeholder="0"></label>'+
- '<label class="f"><span>خُصم منه للتلفيات</span><input type="number" step="0.01" data-b="depositKept" value="'+E(d.depositKept==null?'':d.depositKept)+'" placeholder="0"></label>'+
+ '<label class="f"><span>مبلغ التأمين المستلم'+tipB('deposit')+'</span><input type="number" step="0.01" inputmode="decimal" data-b="deposit" value="'+E(d.deposit==null?'':d.deposit)+'" placeholder="0"></label>'+
+ '<label class="f"><span>خُصم منه للتلفيات</span><input type="number" step="0.01" inputmode="decimal" data-b="depositKept" value="'+E(d.depositKept==null?'':d.depositKept)+'" placeholder="0"></label>'+
  '<label class="f"><span>الباقي للضيف</span><input value="'+fmt(n(d.deposit)-n(d.depositKept),2)+'" readonly style="background:var(--card)"></label>'+
  '<div style="grid-column:1/-1;font-size:11.5px;color:var(--muted);line-height:1.8;padding-bottom:11px">'+
  'التأمين ما يُحسب من الإيراد — هو أمانة عند الضيف. علّم «إرجاع التأمين» في صفحة التحويلات لما ترجّعه.</div></div>'+
@@ -3151,6 +3262,7 @@ function bookingModal(d){
  (autoNet(d)?' = <b class="num">'+fmt(d.gross,2)+' − '+fmt(commDue(d),2)+' = '+fmt(netOf(d),2)+'</b>':'')+'.<br>'+
  'اكتب العمولة زي ما هي في فاتورة Booking، والتطبيق يضيف ضريبة 15% تلقائياً. '+
  'تتجمّع شهرياً في «التحويلات ← سحوبات» عشان تعرف كم تحوّل لهم. «صافي التحويل» يبقى المبلغ بعد خصم العمولة لأنه أساس كل الحسابات.</div>':'')+
+ '</div><div class="bstep" data-s="3">'+
  (function(){const p=checkBooking(d);
    if(!p.length) return '';
    const err=p.filter(x=>x.lvl==='err'), wr=p.filter(x=>x.lvl==='warn');
@@ -3162,7 +3274,7 @@ function bookingModal(d){
    return '<div class="bm-split"><div class="bm-split-h"><span>القسمة — '+nt+' ليلة</span><span><span class="num">'+fmt(r.base,2)+'</span> ر.س</span></div>'+
     '<div class="bm-sbar" role="img" aria-label="'+E(seg.map(s=>s[0]+' '+fmt(s[1],2)).join('، '))+'">'+
      seg.filter(s=>s[1]>EPS).map(s=>'<div style="flex:'+s[1].toFixed(2)+';background:'+s[2]+'"></div>').join('')+'</div>'+
-    '<div class="bm-sleg">'+seg.map(s=>'<div><span><i style="background:'+s[2]+'"></i>'+E(s[0])+'</span><b class="num">'+fmt(s[1],2)+'</b></div>').join('')+'</div></div>'; })():'');
+    '<div class="bm-sleg">'+seg.map(s=>'<div><span><i style="background:'+s[2]+'"></i>'+E(s[0])+'</span><b class="num">'+fmt(s[1],2)+'</b></div>').join('')+'</div></div>'; })():'')+'</div>';
 }
 function unitModal(d){
  const pc=v=>v===''||v==null?'':(n(v)*100).toFixed(1).replace(/\.0$/,'');
@@ -3314,7 +3426,9 @@ function mobileNav(){
   (ui.moreOpen?'<div class="msheet-bg" data-act="moreTog"></div><div class="msheet" role="dialog" aria-modal="true" aria-labelledby="msT">'+
    '<span class="grab" aria-hidden="true"></span><div class="drow"><h2 class="dh2" id="msT">كل الشاشات</h2>'+
    '<button class="ico mclose" data-act="moreTog" aria-label="إغلاق">'+ic.x+'</button></div>'+
-   '<div class="msheet-g">'+more.map(x=>'<button class="'+(view===x[0]?'on':'')+'" data-act="go" data-v="'+x[0]+'"><span>'+navIcon(x[0],x[2])+'</span>'+E(x[1])+'</button>').join('')+'</div></div>':'');
+   '<div class="msheet-g">'+more.map(x=>'<button class="'+(view===x[0]?'on':'')+'" data-act="go" data-v="'+x[0]+'"><span>'+navIcon(x[0],x[2])+'</span>'+E(x[1])+'</button>').join('')+'</div>'+
+   '<div class="msheet-a"><button class="btn btn-g" data-act="theme">'+((S.theme==='dark')?ic.sun+'الوضع النهاري':ic.moon+'الوضع الليلي')+'</button>'+
+   '<button class="btn btn-g" data-act="saveNow">'+ic.dl+'احفظ الآن</button></div></div>':'');
 }
 let _mIdx=null;
 // الدائرة البيضاء تنزلق من الشاشة السابقة للشاشة الحالية
@@ -3340,6 +3454,11 @@ const TITLES={dash:['لوحة القيادة','صورة كاملة عن أداء
 
 function gateScreen(){
  const checking=authState==='checking';
+ if(checking&&!dialog) return '<div class="skel" aria-busy="true"><span class="skel-t" role="status"><span class="gate-sp" aria-hidden="true"></span>جاري التحقق من الدخول…</span>'+
+  '<div class="r"><i style="width:160px;height:26px"></i><i style="width:120px;height:38px;border-radius:999px"></i></div>'+
+  '<div class="r"><i style="width:min(320px,70%);height:64px"></i></div>'+
+  '<div class="g"><i style="height:92px"></i><i style="height:92px"></i><i style="height:92px"></i></div>'+
+  '<i style="height:220px"></i><div class="g"><i style="height:150px"></i><i style="height:150px"></i></div></div>';
  return '<div class="gate"><span class="gate-b1" aria-hidden="true"></span><span class="gate-b2" aria-hidden="true"></span><span class="gate-b3" aria-hidden="true"></span>'+
   '<div class="gate-c">'+
   '<span class="gate-q" aria-hidden="true">ق</span>'+
@@ -3428,6 +3547,7 @@ function render(){
    '<td class="num" style="font-weight:700">'+fmt(depList.reduce((a,b)=>a+depHeld(b),0),2)+'</td><td></td></tr></tfoot></table></div>'+
    '<div class="note" style="margin-top:12px">اضغط أي سطر عشان ينقلك للتحويلات وتعلّم إرجاع التأمين.</div>'+
    '</div></div>':'')+
+  '<div class="offbar" role="status">تشتغل بدون اتصال — تعديلاتك محفوظة على الجهاز وتنرفع أول ما يرجع النت.</div>'+
   (dialog?(function(){ const del=!dialog.info&&/حذف|احذف|صفّر|امسح|يمسح/.test((dialog.ok||'نعم، احذف')+' '+(dialog.ok?'':'حذف'));
    const lock=/إقفال|اقفل/.test(dialog.msg+(dialog.ok||''));
    const icn=dialog.info?'<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01"/>':
@@ -3447,14 +3567,19 @@ let _lastModal=null;
 const MSUB={b:'الحقول المهمة أولاً، والباقي في «خيارات إضافية»'};
 function renderModal(){
  const enter=modal!==_lastModal; _lastModal=modal;
+ if(enter&&modal.t==='b') ui.bStep=1;
+ const BST=['الوحدة والتاريخ','المبلغ','مراجعة القسمة'], bs=Math.min(3,Math.max(1,+ui.bStep||1));
  const M={b:['حجز',bookingModal],u:['وحدة',unitModal],e:['مصروف',expModal],c:['مطالبة',claimModal],p:['سحبة',batchModal],x:['حركة مالك',txModal],r:['مصروف متكرر',recModal],pt:['شريك',partnerModal],g:['اتفاق شريك',agrModal],pe:['إنهاء شراكة',endPtModal],ct:['عقد شهري',ctModal],ce:['إنهاء عقد مبكر',ctEndModal]}[modal.t];
- return '<div class="modal'+(enter?' enter':'')+'" data-act="closeBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle"><header><div><h3 class="kufi" id="mtitle">'+
+ return '<div class="modal'+(enter?' enter':'')+'" data-act="closeBg"'+(modal.t==='b'?' data-step="'+(msg?'all':bs)+'"':'')+'><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle"><header><div><h3 class="kufi" id="mtitle">'+
   ((modal.t==='pe'||modal.t==='ce')?M[0]:(modal.data.id?'تعديل ':'')+M[0]+(modal.data.id?'':(modal.data._replaces?' — شروط جديدة':' جديد')))+'</h3>'+
   (MSUB[modal.t]&&!modal.data.id?'<div class="msub">'+E(MSUB[modal.t])+'</div>':'')+'</div>'+
-  '<button class="ico mclose" data-act="close" aria-label="إغلاق">'+ic.x+'</button></header><div class="bd">'+M[1](modal.data)+'</div>'+
+  '<button class="ico mclose" data-act="close" aria-label="إغلاق">'+ic.x+'</button></header>'+
+  (modal.t==='b'?'<div class="bsteps" role="group" aria-label="خطوات الحجز">'+BST.map((t,i)=>'<button type="button" class="'+(i+1<=bs?'on':'')+'" data-act="bStep" data-to="'+(i+1)+'"'+(i+1===bs?' aria-current="step"':'')+'><i></i><span>'+(i+1)+'. '+t+'</span></button>').join('')+'</div>':'')+'<div class="bd">'+M[1](modal.data)+'</div>'+
   (msg?'<div class="warn" id="mmsg" role="alert" style="margin:0 26px 14px;text-align:right">'+E(msg)+'</div>':'')+
-  '<footer><button class="btn btn-p" data-act="saveM">حفظ</button>'+
-  '<button class="btn btn-g" data-act="close">إلغاء</button>'+
+  '<footer>'+(modal.t==='b'?'<button type="button" class="btn btn-p bnav-next" data-act="bStep" data-to="'+(bs+1)+'">التالي: '+(BST[bs]||'')+'</button>':'')+
+  '<button class="btn btn-p" data-act="saveM">حفظ</button>'+
+  (modal.t==='b'?'<button type="button" class="btn btn-g bnav-prev" data-act="bStep" data-to="'+(bs-1)+'">رجوع</button>':'')+
+  '<button class="btn btn-g bnav-cancel" data-act="close">إلغاء</button>'+
   (modal.data.id?'<button class="btn btn-d" style="margin-inline-start:auto" data-act="delM">'+ic.tr+'حذف</button>':'')+
   '</footer></div></div>';
 }
@@ -3597,6 +3722,13 @@ document.addEventListener('click',function(ev){
  if(a==='closeBg'&&ev.target!==el) return;
  if(a==='go'){ ui.moreOpen=false; view=el.dataset.v; if(view==='log'){ ui.logData=null; ui.logErr=''; } render(); return; }
  if(a==='pickPlat'){ const s=document.querySelector('[data-b=platform]'); if(s&&s.value!==el.dataset.v){ s.value=el.dataset.v; s.dispatchEvent(new Event('change',{bubbles:true})); } return; }
+ if(a==='waRep'){ // يفتح واتساب برسالة الكشف جاهزة — الإرسال نفسه من المستخدم (نفس نص «نسخ كرسالة»)
+  const uu=repCtx().u, ph=uu&&String(uu.ownerPhone||'').replace(/[^\d]/g,'');
+  if(!ph){ toast('أضف جوال المالك من شاشة الوحدات.'); return; }
+  try{ window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(repText()),'_blank'); }catch(e){}
+  return; }
+ if(a==='bStep'){ if(modal){ try{ readModal(); }catch(e){} } ui.bStep=+el.dataset.to; render();
+  const mm=document.querySelector('.modal'); if(mm) mm.scrollTop=0; return; }
  if(a==='moreTog'){ ui.moreOpen=!ui.moreOpen; render(); return; }
  if(a==='navTog'){ ui.navOpen=!ui.navOpen; const sh=$('.shell'); if(sh) sh.classList.toggle('nav-open',ui.navOpen);
   el.setAttribute('aria-expanded',ui.navOpen?'true':'false'); el.setAttribute('aria-label',ui.navOpen?'طي القائمة':'توسيع القائمة');
