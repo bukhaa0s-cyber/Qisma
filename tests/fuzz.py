@@ -2,7 +2,7 @@
 """Qisma fuzz + click-crawl: richer random dataset, every screen rendered, NaN/undefined scan,
 engine invariants, and every safe button clicked (with state restored after each).
 usage: qisma_fuzz.py /path/to/qisma.html [seed]"""
-import json, sys, random, re, datetime as dt
+import json, sys, os, random, re, datetime as dt
 from playwright.sync_api import sync_playwright
 
 path = sys.argv[1]
@@ -92,7 +92,7 @@ def ok(msg): print('PASS', msg)
 
 with sync_playwright() as p:
     br = p.chromium.launch()
-    ctx = br.new_context(locale='ar-SA', viewport={'width': 1280, 'height': 900})
+    ctx = br.new_context(locale='ar-SA', viewport=({'width': 390, 'height': 844} if os.environ.get('FUZZ_MOBILE') else {'width': 1280, 'height': 900}))
     ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith('file:') else r.abort())
     ctx.add_init_script("try{localStorage.setItem('qisma.v2'," + json.dumps(json.dumps(seed)) + ");}catch(e){}")
     pg = ctx.new_page()

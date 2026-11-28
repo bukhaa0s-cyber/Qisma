@@ -71,7 +71,7 @@ with sync_playwright() as p:
     check('existing booking untouched', [b for b in after if b['id'] == 'o1'] == before)
     if nb:
         check('saved values', nb[0]['net'] == 230.09 and nb[0]['checkout'] == '2026-10-25' and 'رضيع' in nb[0]['notes'], nb[0])
-    learned = pg.evaluate("()=>JSON.parse(localStorage.getItem('qisma.abTitles')||'{}')")
+    learned = pg.evaluate("()=>JSON.parse(localStorage.getItem((typeof DEMO!=='undefined'&&DEMO?'qisma.demo':'qisma')+'.abTitles')||'{}')")
     check('listing title learned -> unit on this device', learned.get('cozy retreat with a private entrance') == 'u_homey', learned)
     # pasting the same email again -> duplicate-ref dialog, not a silent double
     pg.evaluate("()=>{ modal={t:'b',data:Object.assign({},BLANK_B)}; ui.pasteB=true; ui.pasteTxt=''; render(); }")
