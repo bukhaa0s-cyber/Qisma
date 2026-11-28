@@ -85,18 +85,54 @@ EXTRACT = r"""()=>{
 # v1 من جدول الكشف، v2 من البطاقة العلوية (لو الشاشة الجديدة موجودة) — لازم يطلع نفس النص
 SCREEN = r"""()=>{ const out={}; const keep=JSON.stringify(ui); const months=monthsList();
  S.units.forEach(u=>months.forEach(m=>{ ui.repU=u.id; ui.repF=m+'-01'; ui.repT=lastDay(m); view='rep'; render();
-  const t=s=>s?s.textContent.replace(/[^0-9.,−-]/g,''):null;
+  const t=s=>s?s.textContent.replace(/[^0-9.,−-]/g,'').replace(/−/g,'-'):null;
   let due=null, rem=null;
   const big=document.querySelectorAll('.rbig-v');
   if(big.length){ due=t(big[0]); rem=t(big[1]); }
   else { const tot=document.querySelector('.sum tr.tot .v .num'); const r=document.querySelector('.sum tr.rem .v .num');
     if(tot){ due=t(tot); rem=r?t(r).replace(/^[−-]/,''):'0.00'; } }
   out[u.id+'|'+m]=[due,rem];
+  // ملف PDF (stmtMarkup): نفس الرقمين
+  const pd=document.createElement('div'); pd.innerHTML=stmtMarkup();
+  let pdue=null, prem=null;
+  if(pd.querySelector('[data-k=due]')){ pdue=t(pd.querySelector('[data-k=due]')); prem=t(pd.querySelector('[data-k=rem]')); }
+  else { const tot=pd.querySelector('.sum tr.tot .v .num'); const r=pd.querySelector('.sum tr.rem .v .num');
+    if(tot){ pdue=t(tot); prem=r?t(r).replace(/^[−-]/,''):'0.00'; } }
+  out['pdf|'+u.id+'|'+m]=[pdue,prem];
   // نص ملخص الكشف (اللي يطلع في الـPDF) — لازم يطابق حرفياً
   const D=stmtDataFor(u.id,m+'-01',lastDay(m)); const d=document.createElement('div'); d.innerHTML=stmtSummary(D);
   out['sum|'+u.id+'|'+m]=d.textContent;
  }));
  ui=JSON.parse(keep); view='dash'; render(); return out; }"""
+
+# كل نافذة (جديد/تعديل لكل نوع) + نافذة الحجز بأكثر من حالة: أسماء الخانات، الخيارات، العناوين، التنبيهات، الأوامر
+MODALS = r"""()=>{ const out={}, keepV=view, keepUi=JSON.stringify(ui);
+ const grab=()=>{ const m=document.querySelector('.modal'); if(!m) return null;
+  const f=[], acts=[];
+  m.querySelectorAll('*').forEach(el=>{ [...el.attributes].forEach(a=>{ if(!a.name.startsWith('data-')) return;
+    if(a.name==='data-act') acts.push(a.value); else if(['data-v','data-d','data-id','data-k','data-tip'].indexOf(a.name)<0) f.push(a.name+'='+a.value); }); });
+  m.querySelectorAll('select').forEach(s=>f.push('opts:'+(s.dataset.b||s.dataset.u||s.dataset.e||s.dataset.c||s.dataset.x||s.dataset.g||'')+':'+[...s.options].map(o=>o.value+'/'+o.text).join('|')));
+  const labs=[...m.querySelectorAll('.f>span')].map(s=>s.textContent.trim());
+  const alerts=[...m.querySelectorAll('.note,.warn')].map(s=>s.textContent.replace(/\s+/g,' ').trim());
+  return {f:f.sort(), labs:labs.sort(), alerts:alerts.sort(), acts:[...new Set(acts)].sort()}; };
+ msg=''; NAVFLAT.map(x=>x[0]).concat(['exp:claim','exp:rec']).forEach(v=>{
+  const [vv,tab]=v.split(':'); view=vv; if(tab) ui.expTab=tab; render();
+  const els=[...document.querySelectorAll('[data-act]')].filter(e=>/^(new|edit)/.test(e.dataset.act));
+  const seen={};
+  els.forEach((e,i)=>{ const k=e.dataset.act; if(seen[k]) return; seen[k]=1;
+   view=vv; if(tab) ui.expTab=tab; render();
+   const el=[...document.querySelectorAll('[data-act="'+k+'"]')][0]; if(!el) return;
+   msg=''; el.click(); const g=grab(); if(g) out[v+'/'+k]=g; modal=null; dialog=null; msg=''; render(); });
+ });
+ // نافذة الحجز: كل منصة، والخيارات الإضافية مفتوحة، وكاش عند المالك، وحجز موجود
+ const u=S.units[0];
+ PLAT.forEach(pl=>{ [false,true].forEach(adv=>{ ui.advB=adv;
+   modal={t:'b',data:Object.assign({},BLANK_B,{unitId:u.id,platform:pl,checkin:'2026-11-03',checkout:'2026-11-06',net:500,gross:pl==='Booking'?700:'',commission:pl==='Booking'?90:''})}; render();
+   out['booking/'+pl+(adv?'+adv':'')]=grab(); }); });
+ ui.advB=true; modal={t:'b',data:Object.assign({},BLANK_B,{unitId:u.id,platform:'مباشر',cashBy:'owner',checkin:'2026-11-03',checkout:'2026-11-02',net:500,cxFee:true})}; render();
+ out['booking/cash-owner+bad-dates']=grab();
+ S.bookings.slice(0,6).forEach(b=>{ modal={t:'b',data:Object.assign({},b)}; render(); out['booking/edit/'+b.id]=grab(); });
+ modal=null; ui=JSON.parse(keepUi); ui.advB=false; view=keepV; render(); return out; }"""
 
 VISIT = r"""()=>{ const errs=[];
  NAVFLAT.map(x=>x[0]).forEach(v=>{ try{ view=v; render(); }catch(e){ errs.push(v+': '+e); } });
@@ -149,6 +185,7 @@ def run(br, path, seed, is_v2):
     errs += pg.evaluate(VISIT)
     res = pg.evaluate(EXTRACT)
     res['screen'] = pg.evaluate(SCREEN)
+    res['modals'] = pg.evaluate(MODALS)
     after = pg.evaluate("()=>JSON.stringify(S)")
     extra = {}
     if is_v2:
@@ -185,7 +222,21 @@ with sync_playwright() as p:
             d = diff(r1['out'][k], r2['out'][k], k)
             report(not d, '[%s] %s identical to the halala (%d entries)' % (name, k, len(r1['out'][k])), d)
         d = diff(r1['screen'], r2['screen'], 'screen')
-        report(not d, '[%s] owner report: due/remaining on screen + statement summary text identical (%d)' % (name, len(r1['screen'])), d)
+        report(not d, '[%s] owner report: due/remaining on screen + in PDF + statement summary text identical (%d)' % (name, len(r1['screen'])), d)
+        m1, m2 = r1['modals'], r2['modals']
+        dm = []
+        for k in sorted(set(m1) | set(m2)):
+            a, b = m1.get(k), m2.get(k)
+            if b is None:
+                dm.append('%s: missing in v2' % k); continue
+            if a is None:   # اختصار جديد في v2 (مثلاً من لوحة القيادة) — النافذة نفسها تنفحص من شاشتها الأصلية
+                continue
+            for part in ('f', 'labs', 'alerts'):
+                if a[part] != b[part]:
+                    dm.append('%s.%s: v1-only %s / v2-only %s' % (k, part, sorted(set(a[part]) - set(b[part]))[:4], sorted(set(b[part]) - set(a[part]))[:4]))
+            lost = set(a['acts']) - set(b['acts'])
+            if lost: dm.append('%s.acts lost in v2: %s' % (k, sorted(lost)))
+        report(not dm, '[%s] every window keeps all its fields, options, labels, alerts and actions (%d windows)' % (name, len(m1)), dm[:6])
         report(r1['raw'] == r2['raw'], '[%s] raw floats identical too (%d numbers)' % (name, len(r1['raw'])))
         report(x2.get('demo') is True and x2.get('cloud') is False and x2.get('ls') == 'qisma.demo' and x2.get('qcol') == 'blocked',
                '[%s] v2 demo mode: no cloud, own storage key' % name, x2)
