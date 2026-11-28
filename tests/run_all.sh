@@ -10,6 +10,9 @@ python3 test_core.py "$APP"                       || fail=1
 python3 test_status_and_closed_month.py "$APP"    || fail=1
 python3 test_airbnb_paste.py "$APP" "$FX"         || fail=1
 for s in 3 7 11 23; do python3 fuzz.py "$APP" $s | tail -1 || fail=1; done
+FUZZ_MOBILE=1 python3 fuzz.py "$APP" 7 | tail -1 || fail=1      # نفس الشي بمقاس الجوال
+# الواجهة الجديدة: لازم تطابق qisma.html بالهللة (لو الملف موجود)
+if [ -f ../qisma-v2.html ]; then python3 compare_v1_v2.py ../qisma.html ../qisma-v2.html | tail -1 || fail=1; fi
 python3 - "$APP" <<'PY' || fail=1
 import re, subprocess, sys, tempfile, os
 h = open(sys.argv[1], encoding='utf-8').read()
