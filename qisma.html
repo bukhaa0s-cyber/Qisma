@@ -319,6 +319,11 @@ function checkBooking(b,all){
  if(n(b.depositKept)>n(b.deposit)) P.push({lvl:'err',msg:'المخصوم من التأمين أكبر من التأمين نفسه'});
  if(commDue(b)>0&&net>0&&commDue(b)>net)
   P.push({lvl:'warn',msg:'العمولة أكبر من صافي التحويل'});
+ if(b.platform==='Booking'&&n(b.gross)>0){
+  if(b.roomVat==='?') P.push({lvl:'err',msg:'اختر «ضريبة الغرفة»: هل على الحجز 15%، وهل السعر اللي كتبته شاملها'});
+  else if(rvatOn(b)&&b.checkin&&b.checkin<RVAT_FROM) P.push({lvl:'warn',msg:'دخوله قبل 2 نوفمبر 2026 — المفروض ما عليه ضريبة غرفة'});
+  else if(rvatUnset(b)) P.push({lvl:'warn',msg:'ما تحدد هل عليه ضريبة غرفة 15% (الحجوزات المعمولة من 2 نوفمبر 2026)'});
+ }
  const u=unitById(b.unitId);
  if(u){ const rr=calc(b,u); if(rr.moh>.01&&rr.moh>Math.max(0,rr.mgrNet+rr.myOwn)+.01) P.push({lvl:'warn',msg:'حصص الشركاء ('+fmt(rr.moh,2)+') أكبر من ربحك في هالحجز'}); }
  if(u&&nt>0&&net>0&&b.platform!=='شهري'){ const adr=net/nt; if(adr<40) P.push({lvl:'warn',msg:'متوسط الليلة '+fmt(adr)+' ر.س — منخفض جداً'}); }
@@ -570,6 +575,7 @@ function steps(b,u){
  if(!u) return [];
  const r=calc(b,u), s=[{k:'in',l:'وصل المبلغ لحسابي',v:r.base}];
  if(commDue(b)>0) s.push({k:'comm',l:'عمولة '+b.platform+' (شامل الضريبة)',v:commDue(b)});
+ if(roomVatDue(b)>0) s.push({k:'rvat',l:'ضريبة الغرفة — طلب دفع Booking',v:roomVatDue(b)});
  if(r.clean>0) s.push({k:'clean',l:'حوالة النظافة',v:r.clean});
  if(r.laundry>0) s.push({k:'laundry',l:'حوالة المغسلة',v:r.laundry});
  if(r.maint>0) s.push({k:'maint',l:'صيانة',v:r.maint});
@@ -587,11 +593,32 @@ function steps(b,u){
 }
 const VAT=0.15;
 // العمولة الفعلية المدفوعة = المكتوبة + ضريبة القيمة المضافة (لبوكنق)
-// حجوزات بوكنق: صافي التحويل = سعر الضيف − العمولة شاملة الضريبة
+// حجوزات بوكنق: صافي التحويل = سعر الضيف − ضريبة الغرفة (لو عليه) − العمولة شاملة الضريبة
 // يسري فقط على الحجوزات الجديدة (المعلَّمة autoNet) حتى لا تتغيّر الأرقام التاريخية
 const autoNet=b=>!!b&&b.autoNet===true&&b.platform==='Booking'&&n(b.gross)>0;
+/* ضريبة الغرفة (15% على سعر الغرفة نفسه — غير ضريبة العمولة):
+   Booking يضيفها على الضيف للأماكن غير المسجلة في الضريبة، في الحجوزات اللي عملها الضيف من 2 نوفمبر 2026 وبعده
+   (العبرة بتاريخ عمل الحجز، مو تاريخ الدخول)، وتطلع منك له: طلب دفع شهري منفصل عن فاتورة العمولة، أو يخصمها قبل ما يحوّل لك.
+   يعني مو دخل ولا تدخل في القسمة. b.roomVat:
+    'incl' سعر الضيف المكتوب شامل الضريبة · 'excl' سعر الضيف المكتوب قبل الضريبة · '' ما عليه ضريبة غرفة (مراجَع)
+    '?' حجز جديد ما اختار له بعد (ما ينحفظ) · غير موجود = حجز قديم: يبقى على حسابه الأول بدون أي تغيير */
+const RVAT_FROM='2026-11-02';
+const rvatOn=b=>!!b&&b.platform==='Booking'&&n(b.gross)>0&&(b.roomVat==='incl'||b.roomVat==='excl');
+function roomVat(b){
+ if(!rvatOn(b)) return 0;
+ const g=n(b.gross);
+ return Math.round((b.roomVat==='incl'?g*VAT/(1+VAT):g*VAT)*100)/100;
+}
+// سعر الغرفة قبل الضريبة، واللي دفعه الضيف فعلاً (بدون ضريبة غرفة: الاثنين = سعر الضيف المكتوب)
+const roomPrice=b=>rvatOn(b)&&b.roomVat==='incl'?Math.round((n(b.gross)-roomVat(b))*100)/100:n(b.gross);
+const guestPaid=b=>rvatOn(b)&&b.roomVat==='excl'?Math.round((n(b.gross)+roomVat(b))*100)/100:n(b.gross);
+// Booking استلم من الضيف وحوّل لك (بنك أو PayPal): يخصم ضريبة الغرفة بنفسه، فما عليك طلب دفع
+const rvatHeld=b=>!!b&&(b.payVia==='bank'||b.payVia==='paypal');
+const roomVatDue=b=>rvatHeld(b)?0:roomVat(b);
+// حجز Booking دخوله من 2 نوفمبر وما تحدد هل عليه ضريبة غرفة — تنبيه فقط، ما يغيّر أي رقم
+const rvatUnset=b=>!!b&&b.platform==='Booking'&&n(b.gross)>0&&b.roomVat===undefined&&String(b.checkin||'')>=RVAT_FROM;
 function netOf(b){
- if(autoNet(b)) return Math.round((n(b.gross)-commDue(b))*100)/100;
+ if(autoNet(b)) return Math.round((roomPrice(b)-commDue(b))*100)/100;
  return n(b.net);
 }
 function commDue(b){
@@ -606,7 +633,7 @@ const cashBy=b=>(b&&b.cashBy&&cashOk(b))?b.cashBy:'';
 // المبلغ الكامل اللي استلمه صاحب الكاش من الضيف = سعر الضيف إن وُجد، وإلا الصافي + العمولة
 function cashTaken(b,u){
  if(!cashBy(b)) return 0;
- const g=n(b.gross);
+ const g=guestPaid(b);
  return g>0 ? g : (netOf(b)+effFx(b,u)+commDue(b));
 }
 function cashLabel(b,u){
@@ -798,6 +825,10 @@ function closeGroups(m){
  const cm=live.filter(b=>commDue(b)>0&&!isDone(b,'comm'));
  if(cm.length) G.push({k:'comm', step:'comm', label:'عمولات المنصات', sub:'شاملة الضريبة',
   ids:cm.map(b=>b.id), tot:cm.reduce((a,b)=>a+commDue(b),0)});
+ // ضريبة الغرف (طلب الدفع الشهري من Booking)
+ const rv=live.filter(b=>roomVatDue(b)>0&&!isDone(b,'rvat'));
+ if(rv.length) G.push({k:'rvat', step:'rvat', label:'ضريبة الغرف — Booking', sub:'طلب دفع منفصل عن فاتورة العمولة',
+  ids:rv.map(b=>b.id), tot:rv.reduce((a,b)=>a+roomVatDue(b),0)});
  // إرجاع التأمينات
  const dp=live.filter(b=>depHeld(b)>.004);
  if(dp.length) G.push({k:'dep', step:'dep', label:'إرجاع تأمينات للضيوف', sub:'أمانة',
@@ -840,7 +871,8 @@ const TIPS={
  fxMode:['فرق صرف Airbnb','فلوس Airbnb تجي بالدولار على PayPal. لما تسحبها وتسجّل السحبة، التطبيق يحسب الفرق بين المتوقع واللي وصلك ويوزّعه على حجوزات الفترة. «مشترك» يتقاسمه الكل بالنسب، و«لي بالكامل» يروح لك أنت بس، و«معطّل» ما ينحسب.'],
  cleanBy:['تُخصم من','«نسبة الإدارة» يعني التكلفة تنخصم من حصتك أنت. «جانب المالك» يعني تنخصم من نصيب المالك قبل ما يوصله.'],
  net:['صافي التحويل','المبلغ اللي يوصلك فعلاً من المنصة بعد عمولتها، وهو أساس كل الحسابات.\n• Airbnb: اكتب «الإجمالي مقابل N ليالٍ» من صفحة الحجز.\n• Gathern: اللي يوصلك منهم.\n• مباشر أو Google: المبلغ كامل.\n• Booking: خلّه فاضي، التطبيق يحسبه من سعر الضيف والعمولة.'],
- gross:['سعر الضيف','لحجوزات Booking: «السعر الإجمالي» من داخل صفحة الحجز، وهو شامل الضريبة. انتبه: الرقم في قائمة الحجوزات مو هو الإجمالي. لحجوزات Airbnb: خلّه فاضي.'],
+ gross:['سعر الضيف','لحجوزات Booking: «السعر الإجمالي» من داخل صفحة الحجز، ثم حدد في «ضريبة الغرفة» هل الرقم شامل الـ15% أو قبلها. انتبه: الرقم في قائمة الحجوزات مو هو الإجمالي. لحجوزات Airbnb: خلّه فاضي.'],
+ roomVat:['ضريبة الغرفة 15%','ضريبة على سعر الغرفة نفسه، غير ضريبة العمولة. Booking يضيفها على الضيف في الحجوزات اللي انعملت من 2 نوفمبر 2026 وبعده، لأن الوحدات غير مسجلة في ضريبة القيمة المضافة.\n• العبرة بتاريخ عمل الحجز، مو تاريخ الدخول. ضيف حجز في أكتوبر ودخل في نوفمبر: بدون ضريبة.\n• لو الضيف دفع لك: الضريبة تبقى عندك لين يجيك طلب دفع شهري من Booking (رقمه يبدأ بـ3503)، منفصل عن فاتورة العمولة.\n• لو الضيف دفع لـBooking وهو حوّل لك: يخصمها قبل التحويل.\nفي الحالتين مو دخل، وما تنقسم مع المالك والشركاء.'],
  commission:['العمولة','لحجوزات Booking: «العمولة التقديرية» من صفحة الحجز، وهي قبل الضريبة. اختر «+15% تُضاف» والتطبيق يضيف الضريبة بنفسه. لحجوزات Airbnb: خلّها فاضية، لأن صافي التحويل أصلاً بعد العمولة.'],
  status:['الحالة','«مُحصّل»: المبلغ وصل حسابك فعلاً.\n• «قيد التحصيل»: الحجز مؤكد بس الفلوس ما وصلت (ضيف ما وصل، أو Airbnb ما حوّل لين بعد الدخول).\n• «ملغي»: ما ينحسب في أي شي.\nلا تختار «مُحصّل» قبل ما يوصلك المبلغ.\nحجز Airbnb الجديد يبدأ «قيد التحصيل» لحاله (الفلوس تتجمّع في PayPal لين تسحبها)، ولما تسجّل سحبة PayPal تغطي تاريخ وصوله يتحوّل «مُحصّل» لحاله (أو غيّره بيدك بعد ما تنزل في حسابك).'],
  deposit:['التأمين','اكتب بس المبلغ اللي استلمته فعلاً من الضيف، مو المكتوب في سياسة الحجز. التأمين أمانة وما ينحسب من الإيراد، وتعلّم إرجاعه من التحويلات.'],
@@ -849,6 +881,7 @@ const TIPS={
 };
 // آخر التحديثات — الأحدث فوق. أضف سطر مع كل تحديث جديد.
 const UPDATES=[
+ ['2026-12-24','ضريبة الغرفة في حجوزات Booking','من 2 نوفمبر 2026 صار Booking يضيف 15% على سعر الغرفة ويطلبها منك بطلب دفع شهري غير فاتورة العمولة. حجز Booking الجديد صار فيه خانة «ضريبة الغرفة»: تحدد هل عليه ضريبة، وهل السعر اللي كتبته شاملها. الضريبة تنخصم قبل القسمة، فما تنحسب لك ولا للمالك ولا للشركاء، وتطلع لحالها في التحويلات وإغلاق الشهر ولوحة القيادة. وفي «وين وصل المبلغ؟» خيار جديد للحجوزات اللي يدفعها الضيف لـBooking وهو يحوّلها لحسابك (يخصم الضريبة بنفسه). الحجوزات القديمة أرقامها ما تغيّرت؛ واللي دخولها من 2 نوفمبر يطلع عليها تنبيه لين تحدد لها.'],
  ['2026-10-23','الصق إيميل Airbnb ويتعبّى الحجز','في «حجز جديد» لـAirbnb فيه زر «الصق إيميل Airbnb»: تنسخ إيميل «Reservation confirmed» وتلصقه، ويعبّي رقم الحجز والتواريخ والصافي والوحدة واسم الضيف وعدد الضيوف. ما يحفظ شي لحاله — تراجع وتضغط حفظ. ولو ما عرف الوحدة تختارها مرة وحدة ويتذكّرها على نفس الجهاز. وخانة «رقم الحجز» صارت ظاهرة فوق لحجوزات Airbnb وBooking بدل ما تكون مخفية في «خيارات إضافية».'],
  ['2026-10-23','سحبة PayPal تحوّل حجوزاتها «مُحصّل»','لما تحفظ سحبة PayPal، حجوزات PayPal «قيد التحصيل» اللي تاريخ وصولها داخل فترة السحبة تتحوّل «مُحصّل» لحالها وتطلع لك رسالة بعددها. الحالة فقط تتغيّر — المبالغ وباقي بيانات الحجز ما تنلمس، والتغيير يتسجّل في سجل التعديلات. ولو رفض التطبيق الحفظ لأن الشهر مقفل، تبقى النافذة مفتوحة بكل اللي كتبته (قبل كان يضيع)، وما يفتح واتساب المالك لحجز ما انحفظ.'],
  ['2026-10-23','حجز Airbnb يبدأ «قيد التحصيل»','أي حجز Airbnb جديد تكون حالته «قيد التحصيل» تلقائياً لأن فلوسه تتجمّع في PayPal لين تسحبها (تقدر تغيّرها بيدك). باقي المنصات ما تغيّرت، والحجوزات القديمة ما انلمست. وتنبيه «متأخر» ما عاد يزعجك على حجوزات PayPal: ما يطلع لو غطّتها سحبة مسجّلة، وإلا ينتظر 35 يوم. وأصلحنا مشكلة «ما يحفظ الحجز»: رسالة الرفض كانت تطلع خلف النافذة فما تنشاف، فصارت تطلع داخلها؛ وإذا ناقص رقم الحجز (إلزامي لـAirbnb وBooking) يفتح الحقل لك ويوقف عليه؛ وما عاد يضيع اللي كتبته إذا تحدّثت الشاشة.'],
@@ -867,7 +900,7 @@ function vHelp(){
   '<p class="h3" style="color:var(--brass);margin-bottom:9px">أهم ٤ أشياء — لو ما تقرأ غيرها</p>'+
   '<ol style="margin:0;padding-inline-start:20px;font-size:13.5px;line-height:2">'+
   '<li><b>ظبّط نسب الوحدة قبل أول حجز</b> — نسبة الإدارة ونسبة ملكيتك ومن يتحمّل النظافة. كل الحسابات تطلع منها.</li>'+
-  '<li><b>سجّل اللي وصلك فعلاً</b> — Airbnb: الصافي بس. Booking: سعر الضيف والعمولة من داخل صفحة الحجز، والصافي يتحسب لحاله.</li>'+
+  '<li><b>سجّل اللي وصلك فعلاً</b> — Airbnb: الصافي بس. Booking: سعر الضيف والعمولة من داخل صفحة الحجز وحدد ضريبة الغرفة، والصافي يتحسب لحاله.</li>'+
   '<li><b>«قيد التحصيل» لين يوصل المبلغ</b> — لا تخليه «مُحصّل» قبل ما تشوف الفلوس في حسابك. حجوزات Airbnb تبدأ كذا لحالها، ولما تسجّل سحبة PayPal تغطيها تنقلب «مُحصّل» لحالها.</li>'+
   '<li><b>لا تحذف — أنهِ أو أرشف</b> — الوحدة اللي عليها حجوزات تنأرشف، والشريك تنهي شراكته من شهر. وبعد ما تخلّص تحويلات الشهر، اقفله.</li>'+
   '</ol></div>';
@@ -892,7 +925,9 @@ function vHelp(){
   '<li><b>واتساب للمالك</b>: يفتح رسالة جاهزة بالحجز الجديد، وأنت تضغط إرسال.</li></ul>'+
   'الوحدة اللي عليها حجوزات ما تنحذف — تنأرشف وتبقى أرقامها صحيحة في التقارير، وتقدر تسترجعها.')+
  sec('📝 تسجيل حجز — لكل منصة طريقتها',
-  '<ul><li><b>Booking</b>: اكتب <b>سعر الضيف</b> (السعر الإجمالي من داخل صفحة الحجز، شامل الضريبة) و<b>العمولة</b> (التقديرية، قبل الضريبة) واختر «+15% تُضاف». صافي التحويل يتحسب تلقائياً. ⚠ رقم قائمة الحجوزات مو هو الإجمالي — افتح الحجز.</li>'+
+  '<ul><li><b>Booking</b>: اكتب <b>سعر الضيف</b> (السعر الإجمالي من داخل صفحة الحجز) و<b>العمولة</b> (التقديرية، قبل الضريبة) واختر «+15% تُضاف»، ثم حدد <b>ضريبة الغرفة</b>. صافي التحويل يتحسب تلقائياً. ⚠ رقم قائمة الحجوزات مو هو الإجمالي — افتح الحجز.</li>'+
+  '<li><b>ضريبة الغرفة في Booking</b>: 15% على الحجوزات اللي عملها الضيف من 2 نوفمبر 2026 (العبرة بتاريخ عمل الحجز مو الدخول). الضيف يدفعها فوق السعر، وBooking يطلبها منك بطلب دفع شهري منفصل عن فاتورة العمولة، أو يخصمها لو هو اللي يستلم من الضيف. ما تدخل في القسمة.'+
+  '<div class="ex">مثال: غرفة بـ1,000 وعمولة 18% ← الضيف يدفع 1,150. ضريبة الغرفة 150، والعمولة مع ضريبتها 207، والصافي اللي ينقسم 793.</div></li>'+
   '<li><b>Airbnb</b>: اكتب <b>صافي التحويل</b> بس — «الإجمالي مقابل N ليالٍ» من صفحة الحجز. خلّ سعر الضيف والعمولة وربح العملة فاضية.</li>'+
   '<li><b>Gathern</b>: صافي التحويل اللي يوصلك.</li>'+
   '<li><b>مباشر / Google</b>: المبلغ كامل في صافي التحويل.</li>'+
@@ -904,7 +939,7 @@ function vHelp(){
   'لو ظهرت ⛔ ما ينحفظ الحجز لين تصلحها. ⚠ تنبيه بس — تقدر تحفظ بعد ما تتأكد.')+
  sec('📅 الإيجار الشهري','<ol><li>أضف الوحدة من <b>الوحدات</b> وحدد نسبتك (ولو لك شريك فيها، أضف اتفاقه من الشركاء).</li>'+'<li><b>الإيجار الشهري</b> ← «عقد شهري جديد»: المستأجر، بداية العقد، المدة بالشهور، الإيجار الشهري، و<b>طريقة الدفع</b> (شهري، كل 3 شهور، كل 6، سنوي).</li>'+'<li>التطبيق يقسم العقد لدفعات تلقائياً. مثال: سنة بدفع كل 3 شهور و3,000 بالشهر ← 4 دفعات كل وحدة 9,000.</li>'+'<li>لما يحوّل المستأجر، اضغط <b>«وصلت»</b> على الدفعة.</li></ol>'+'كل دفعة تنقسم مثل الحجز: إدارتك، ونصيب المالك، وحصص الشركاء حسب اتفاقهم الساري في شهر الدفعة. وتتوزع على أيامها في كشف المالك.<br>'+'<b>التأمين</b> ينحط على آخر دفعة، عشان تنبيه الإرجاع يطلع بنهاية العقد. <b>عمولة السعي</b> تنخصم من أول دفعة.<br>'+'<b>لوحة القيادة</b> تنبّهك بالإيجارات المستحقة خلال أسبوع والمتأخرة.<br>'+'<b>تجديد</b>: عقد جديد يبدأ من نهاية القديم بنفس الشروط (وتقدر تغيّر الإيجار). <b>إنهاء مبكر</b>: الدفعات بعد الخروج اللي ما وصلت تنشال، واللي يقع فيها الخروج تنقص بالتناسب.<br>'+'بعد ما توصل أي دفعة، الشروط المالية للعقد تنقفل — لتغييرها أنهِ العقد وجدّده بالشروط الجديدة.')+
  sec('💸 التحويلات وإغلاق الشهر',
-  'كل حجز له قائمة تحويلات: وصول المبلغ، عمولة المنصة، النظافة، نصيب المالك، حصص الشركاء، وحصتك. '+
+  'كل حجز له قائمة تحويلات: وصول المبلغ، عمولة المنصة، ضريبة الغرفة، النظافة، نصيب المالك، حصص الشركاء، وحصتك. '+
   'علّم كل خطوة لما تسويها فعلاً — «لوحة القيادة» تجمع لك المتبقي تحت «المطلوب منك».<br>'+
   '<b>إغلاق الشهر</b> (التحويلات ← إغلاق الشهر): بدل ما تعلّم حجز حجز، حوّل المبلغ الإجمالي لكل مالك أو شريك واضغط «علّم الكل».<br>'+
   'Gathern تتعلّم «وصل المبلغ» لحالها، و Airbnb بعد ما تسجّل سحبة PayPal تغطي فترتها.')+
@@ -1179,6 +1214,7 @@ function vDash(){
  const pendMoh=liveB().reduce((a,b)=>{const u=unitById(b.unitId); if(!u) return a; const r=R(b);
    return a+ptOrder(r.parts).reduce((c,pid)=>{const v=n((r.parts||{})[pid]); return c+((v>.004&&!isDone(b,ptKey(pid)))?v:0);},0);},0);
  const pendComm=liveB().reduce((a,b)=>(commDue(b)>0&&!isDone(b,'comm'))?a+commDue(b):a,0);
+ const pendRvat=liveB().reduce((a,b)=>(roomVatDue(b)>0&&!isDone(b,'rvat'))?a+roomVatDue(b):a,0);
  const depAll=liveB().reduce((a,b)=>a+depHeld(b),0);
  const outs=liveB().filter(b=>b.checkout>=t0&&b.checkout<=hz&&turnOut(b)).length;
  const ins=liveB().filter(b=>b.checkin>=t0&&b.checkin<=hz&&turnIn(b)).length;
@@ -1186,6 +1222,7 @@ function vDash(){
  if(pendOwner>.5) TODO.push(['تحويلات للملاك',fmt(pendOwner),'trf','var(--clay)']);
  if(pendMoh>.5) TODO.push([ptLabelAll(),fmt(pendMoh),'trf','var(--clay)']);
  if(pendComm>.5) TODO.push(['عمولات مستحقة',fmt(pendComm),'trf','var(--clay)']);
+ if(pendRvat>.5) TODO.push(['ضريبة غرف Booking',fmt(pendRvat),'trf','var(--clay)']);
  if(depAll>.5) TODO.push(['تأمينات لم تُرجَع',fmt(depAll),'showDep','var(--brass)']);
  const rentDue=ctDue(7), rentLate=rentDue.filter(b=>b.checkin<t0);
  if(rentLate.length) TODO.push(['إيجارات متأخرة',fmt(rentLate.reduce((a,b)=>a+netOf(b),0)),'cont','var(--clay)']);
@@ -1336,9 +1373,13 @@ function vTrf(){
   return a+(s&&!isDone(b,k)?s.v:0)},0);
  const held=base.reduce((a,b)=>a+depHeld(b),0);
  const K=[['نصيب الملاك',pending('owner')],[ptLabelAll(),ptOrder({}).reduce((a,pid)=>a+pending(ptKey(pid)),0)],
-          ['عمولات المنصات',pending('comm')],['تأمينات لم تُرجَع',held]];
+          ['عمولات المنصات',pending('comm')]].concat(base.some(b=>roomVatDue(b)>0)?[['ضريبة غرف Booking',pending('rvat')]]:[],[['تأمينات لم تُرجَع',held]]);
  const cm={}; liveB().forEach(b=>{const c=commDue(b); if(c<=0)return;
   const k=monthOf(b.checkin)+'|'+b.platform; cm[k]=cm[k]||{m:monthOf(b.checkin),p:b.platform,t:0,c:0};
+  cm[k].t+=c; cm[k].c++;});
+ // طلب دفع ضريبة الغرف: سطر مستقل لكل شهر، بعلامة «دُفعت» مستقلة عن فاتورة العمولة
+ liveB().forEach(b=>{const c=roomVatDue(b); if(c<=0)return;
+  const k=monthOf(b.checkin)+'|'+b.platform+'|rvat'; cm[k]=cm[k]||{m:monthOf(b.checkin),p:b.platform,t:0,c:0,rv:1};
   cm[k].t+=c; cm[k].c++;});
  const cml=Object.keys(cm).map(k=>({k,v:cm[k]})).sort((a,b)=>b.k.localeCompare(a.k));
  const tabs='<div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">'+
@@ -1354,10 +1395,10 @@ function vTrf(){
    '<select data-ui="trfMonth" style="padding:8px 11px;border:1px solid var(--line);border-radius:8px">'+monthOpts(m,'كل الشهور')+'</select>'+
    '<select data-ui="trfUnit" style="padding:8px 11px;border:1px solid var(--line);border-radius:8px">'+unitOpts(fu,'كل الوحدات')+'</select>'+
    '<button class="tab'+(pend?' on':'')+'" data-act="togPend">'+(pend?'غير المكتملة فقط':'عرض الكل')+'</button></div>'+
-  (cml.length?'<div class="card pad" style="margin-bottom:14px"><p class="h3">فواتير عمولات المنصات — حوّلها لما تصدر الفاتورة</p>'+
-   '<div class="scroll"><table><thead><tr><th>الشهر</th><th>المنصة</th><th>حجوزات</th><th>إجمالي العمولة</th><th>دُفعت؟</th></tr></thead><tbody>'+
+  (cml.length?'<div class="card pad" style="margin-bottom:14px"><p class="h3">فواتير المنصات — حوّلها لما تصدر الفاتورة</p>'+
+   '<div class="scroll"><table><thead><tr><th>الشهر</th><th>الفاتورة</th><th>حجوزات</th><th>المبلغ</th><th>دُفعت؟</th></tr></thead><tbody>'+
    cml.map(x=>{const paid=!!S.commPaid[x.k];
-    return '<tr><td>'+E(mLabel(x.v.m))+'</td><td><span class="chip">'+E(x.v.p)+'</span></td>'+
+    return '<tr><td>'+E(mLabel(x.v.m))+'</td><td><span class="chip">'+E(x.v.p)+'</span> '+(x.v.rv?'ضريبة الغرف':'العمولة')+'</td>'+
     '<td class="num">'+x.v.c+'</td><td class="num" style="font-weight:600">'+fmt(x.v.t,2)+'</td>'+
     '<td><button class="step'+(paid?' done':'')+'" style="padding:5px 10px;width:auto" data-act="togComm" data-k="'+E(x.k)+'">'+
     (paid?ic.chk:ic.sq)+(paid?'مدفوعة':'لم تُدفع')+'</button></td></tr>'}).join('')+
@@ -1373,7 +1414,8 @@ function vTrf(){
    '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">'+
     '<span class="chip">صافي <span class="num">'+fmt(netOf(x.b),2)+'</span></span>'+
     (commDue(x.b)>0?'<span class="chip">عمولة '+E(x.b.platform)+' <span class="num">'+fmt(commDue(x.b),2)+'</span></span>':'')+
-    (n(x.b.gross)>0?'<span class="chip">سعر الضيف <span class="num">'+fmt(x.b.gross,2)+'</span></span>':'')+
+    (roomVat(x.b)>0?'<span class="chip">ضريبة الغرفة <span class="num">'+fmt(roomVat(x.b),2)+'</span>'+(rvatHeld(x.b)?' · خصمها Booking':'')+'</span>':'')+
+    (n(x.b.gross)>0?'<span class="chip">سعر الضيف <span class="num">'+fmt(guestPaid(x.b),2)+'</span></span>':'')+
     (n(x.b.deposit)>0?'<span class="chip">تأمين <span class="num">'+fmt(x.b.deposit,2)+'</span></span>':'')+
     (effFx(x.b,x.u)?'<span class="chip">فرق عملة <span class="num">'+fmt(effFx(x.b,x.u),2)+'</span></span>':'')+
     (cashBy(x.b)?'<span class="chip" style="background:#FBF7EC;border-color:#E8DCBE">كاش <span class="num">'+
@@ -1982,6 +2024,7 @@ function stmtDataLive(uid2,from,to){
  const cashRows=rows.filter(x=>cashBy(x.b)==='owner');
  const cashT=cashRows.reduce((a,x)=>a+cashTaken(x.b,u)*x.f,0);
  const cashComm=cashRows.reduce((a,x)=>a+commDue(x.b)*x.f,0);
+ const cashVat=cashRows.reduce((a,x)=>a+roomVat(x.b)*x.f,0);   // للوصف في الكشف فقط
  // نصيب المالك من حجوزات الكاش نفسها — الفرق بينه وبين الكاش يُخصم من حوالته (مقاصّة)
  const cashOwn=cashRows.reduce((a,x)=>a+x.r.ownerNet,0);
  // ── قبل الدفتر: المدفوع من علامات التحويل (الطريقة القديمة بدون تغيير) ──
@@ -2005,7 +2048,7 @@ function stmtDataLive(uid2,from,to){
  const settled=trf>EPS;
  const dueT=due2+adj;
  const remain=dueT-trf-cashNet;
- return {u,from,to,rows,T,exs,exT,cls,clT,due,due2,adj,dueT,cashT,cashComm,cashOwn,cashBack,cashNet,
+ return {u,from,to,rows,T,exs,exT,cls,clT,due,due2,adj,dueT,cashT,cashComm,cashVat,cashOwn,cashBack,cashNet,
    trfGross,trfN:trfDone.length,trfOf:trfRows.length,settled,partial,trf,pay,recv,TX,remain};
 }
 
@@ -2041,7 +2084,7 @@ function closeMonth(m){
   if(D.rows.length||D.exs.length||D.cls.length||Math.abs(D.adj)>EPS) units[u.id]=snapFields(D); });
  S.closes[m]={at:Date.now(),by:(cloudUser&&cloudUser.email)||'',units:units};
 }
-const FINB=['unitId','checkin','checkout','gross','commission','commVat','autoNet','net','fx','clean','laundry','platform','cashBy'];
+const FINB=['unitId','checkin','checkout','gross','commission','commVat','autoNet','net','fx','clean','laundry','platform','cashBy','roomVat'];
 const FINE=['unitId','date','amount','chargeTo'];
 const FINC=['unitId','date','amount','to','status','platform'];
 // مقارنة القيم المالية بمعناها لا بشكلها: نافذة التعديل تعيد كتابة كل الحقول
@@ -2124,7 +2167,7 @@ function stmtSummary(D){
   const own=n(D.cashOwn), diff=D.cashT-own;
   B.push(['مبالغ استلمتها كاش من الضيوف',
    'نصيبك منها '+fmt(own,2)+' ر.س'+
-   (diff>EPS?' · الفرق '+fmt(diff,2)+' ر.س (رسوم الإدارة'+(D.cashComm>EPS?' وعمولة المنصة':'')+') يُخصم من حوالتك بدل ما ترجّعه':''),
+   (diff>EPS?' · الفرق '+fmt(diff,2)+' ر.س (رسوم الإدارة'+(D.cashComm>EPS?' وعمولة المنصة':'')+(D.cashVat>EPS?' وضريبة الغرفة':'')+') يُخصم من حوالتك بدل ما ترجّعه':''),
    SNEG(D.cashT),'neg']);
   B.push([net<-EPS?'المبلغ النهائي المستحق علينا منك':'المبلغ النهائي اللي يوصلك',
    'صافي المستحق '+fmt(D.dueT,2)+' − الكاش اللي عندك '+fmt(D.cashT,2),
@@ -2376,6 +2419,20 @@ function drCal(from,to,ym){
   (from&&!to?'اختر يوم الخروج':'اختر يوم الدخول ثم يوم الخروج')+'</div>';
  return h;
 }
+// خانة «ضريبة الغرفة» في نموذج الحجز + تفصيل السعر عشان ينكشف الاختيار الغلط
+function rvatField(d){
+ const ask=d.roomVat==='?'||rvatUnset(d), v=ask?'?':(d.roomVat||''), o=(k,t)=>'<option value="'+k+'"'+(v===k?' selected':'')+'>'+t+'</option>';
+ const rate=roomPrice(d)>0&&d.commVat===true?n(d.commission)/roomPrice(d):0;
+ return '<label class="f" style="grid-column:1/-1"><span>ضريبة الغرفة 15%'+tipB('roomVat')+(ask?' <span style="color:var(--brass)">(اختر)</span>':'')+'</span><select data-b="roomVat">'+
+  (ask?o('?','— اختر —'):'')+
+  o('incl','عليه ضريبة — والسعر اللي كتبته شاملها')+
+  o('excl','عليه ضريبة — والسعر اللي كتبته قبلها')+
+  o('','بدون ضريبة غرفة (مثلاً الضيف حجز قبل 2 نوفمبر 2026)')+'</select></label>'+
+  (rvatOn(d)?'<div style="grid-column:1/-1;margin:-6px 0 12px;padding:9px 12px;background:var(--paper);border-radius:8px;font-size:12.5px;line-height:1.9">'+
+   'سعر الغرفة <b class="num">'+fmt(roomPrice(d),2)+'</b> + ضريبة <b class="num">'+fmt(roomVat(d),2)+'</b> = دفع الضيف <b class="num">'+fmt(guestPaid(d),2)+'</b>.<br>'+
+   (rvatHeld(d)?'Booking يخصم الضريبة قبل ما يحوّل لك، فما عليك طلب دفع.':'الضريبة تحوّلها لـBooking لما يجيك طلب الدفع الشهري، وما تدخل في القسمة.')+
+   (rate>0?'<br><span style="color:var(--muted)">العمولة هنا '+(rate*100).toFixed(1).replace(/\.0$/,'')+'% من سعر الغرفة — لو مو نسبتك المعتادة، راجع السعر أو اختيار الضريبة.</span>':'')+'</div>':'');
+}
 function bookingModal(d){
  const u=unitById(d.unitId), r=calc(d,u), nt=nights(d);
  const ym=d.calYm||(d.checkin||today()).slice(0,7);
@@ -2406,13 +2463,14 @@ function bookingModal(d){
  '<label class="f"><span>سعر الضيف'+tipB('gross')+(d.platform==='Booking'?' <span style="color:var(--brass)">(مطلوب)</span>':'')+'</span>'+
  '<input type="number" step="0.01" data-b="gross" value="'+E(d.gross)+'"></label>'+
  '<label class="f"><span>عمولة '+E(d.platform)+' (قبل الضريبة)'+tipB('commission')+'</span><input type="number" step="0.01" data-b="commission" value="'+E(d.commission)+'"></label>'+
- '<label class="f"><span>ضريبة القيمة المضافة</span><select data-b="commVat">'+
+ '<label class="f"><span>ضريبة العمولة</span><select data-b="commVat">'+
  '<option value="yes"'+(d.commVat===true?' selected':'')+'>+15% تُضاف</option>'+
  '<option value="no"'+(d.commVat===true?'':' selected')+'>شامل الضريبة أصلاً</option></select></label>'+
  (n(d.commission)>0?'<div style="grid-column:1/-1;margin:-6px 0 12px;padding:9px 12px;background:var(--paper);border-radius:8px;font-size:12.5px">'+
   'المبلغ الفعلي اللي تحوّله لـ'+E(d.platform)+': <b class="num">'+fmt(commDue(d),2)+'</b> ر.س'+
   (d.commVat===true?' <span style="color:var(--muted)">('+fmt(d.commission,2)+' + ضريبة '+fmt(n(d.commission)*VAT,2)+')</span>':'')+
   '</div>':'')+
+ (d.platform==='Booking'?rvatField(d):'')+
  '<label class="f"><span>النظافة</span><input type="number" step="0.01" data-b="clean" value="'+E(d.clean)+'"></label>'+
  '<label class="f"><span>المغسلة</span><input type="number" step="0.01" data-b="laundry" value="'+E(d.laundry)+'"></label></div>'+
  '<button type="button" class="btn btn-g" style="width:100%;justify-content:center;margin-bottom:12px" '+
@@ -2450,17 +2508,18 @@ function bookingModal(d){
  '<label class="f"><span>نوع الحجز</span><select data-b="cxFee"><option value="no"'+(d.cxFee?'':' selected')+'>إقامة عادية</option>'+
  '<option value="yes"'+(d.cxFee?' selected':'')+'>رسوم إلغاء — الضيف ما سكن</option></select></label></div>'+
  (d.platform==='Booking'?'<label class="f"><span>وين وصل المبلغ؟</span><select data-b="payVia">'+
-  '<option value=""'+(d.payVia==='paypal'?'':' selected')+'>عادي — الضيف دفع في الموقع / حسابي (العمولة بفاتورة شهرية)</option>'+
+  '<option value=""'+(rvatHeld(d)?'':' selected')+'>عادي — الضيف دفع في الموقع / حسابي (العمولة بفاتورة شهرية)</option>'+
+  '<option value="bank"'+(d.payVia==='bank'?' selected':'')+'>حسابي البنكي — الضيف دفع لـBooking وهو حوّل لي (خدمة «المدفوعات من Booking.com»)</option>'+
   '<option value="paypal"'+(d.payVia==='paypal'?' selected':'')+'>PayPal — Booking حوّل المبلغ على PayPal (العمولة بفاتورة شهرية)</option></select></label>':'')+
  (d.cxFee?'<div class="note" style="margin-bottom:12px">رسوم الإلغاء تنحسب إيراد وتنقسم مع المالك عادي، بس <b>ما تشغل الوحدة</b>: ما تطلع في التقويم ولا الإشغال، وما تتعارض مع الحجز اللي أخذ نفس الليالي، وبدون نظافة.</div>':'')+
  (ppGross(d)?'<div class="note" style="margin-bottom:12px">Booking يحوّل المبلغ كامل على PayPal بدون خصم العمولة، والعمولة تجي في فاتورته الشهرية — علّمها من التحويلات لما تسددها. وصوله لحسابك يتعلّم تلقائياً لما تسجّل سحبة PayPal اللي تغطي تاريخه، ويدخل في حساب فرق العملة.</div>':'')+
  (d.platform==='Booking'?'<label class="f" style="margin-bottom:10px"><span>طريقة احتساب صافي التحويل</span>'+
  '<select data-b="autoNet">'+
- '<option value="yes"'+(d.autoNet===true?' selected':'')+'>تلقائي — سعر الضيف ناقص العمولة</option>'+
+ '<option value="yes"'+(d.autoNet===true?' selected':'')+'>تلقائي — سعر الضيف ناقص العمولة وضريبة الغرفة</option>'+
  '<option value="no"'+(d.autoNet===true?'':' selected')+'>يدوي — أكتب الرقم بنفسي</option></select></label>'+
  '<div class="note" style="margin-bottom:12px">'+
- '<b>صافي التحويل يُحسب تلقائياً:</b> سعر الضيف − العمولة شاملة الضريبة'+
- (autoNet(d)?' = <b class="num">'+fmt(d.gross,2)+' − '+fmt(commDue(d),2)+' = '+fmt(netOf(d),2)+'</b>':'')+'.<br>'+
+ '<b>صافي التحويل يُحسب تلقائياً:</b> سعر الغرفة − العمولة شاملة الضريبة'+
+ (autoNet(d)?' = <b class="num">'+fmt(roomPrice(d),2)+' − '+fmt(commDue(d),2)+' = '+fmt(netOf(d),2)+'</b>':'')+'.<br>'+
  'اكتب العمولة زي ما هي في فاتورة Booking، والتطبيق يضيف ضريبة 15% تلقائياً. '+
  'تتجمّع شهرياً في «التحويلات ← سحوبات» عشان تعرف كم تحوّل لهم. «صافي التحويل» يبقى المبلغ بعد خصم العمولة لأنه أساس كل الحسابات.</div>':'')+
  (function(){const p=checkBooking(d);
@@ -2706,6 +2765,8 @@ function renderModal(){
 function readModal(){
  const d=modal.data;
  document.querySelectorAll('[data-b]').forEach(el=>{const k=el.dataset.b;
+  // ضريبة الغرفة: «— اختر —» في حجز محفوظ يعني ما تحددت بعد، والحجز القديم اللي ما عنده الحقل يبقى بدونه
+  if(k==='roomVat'&&d.id&&d.roomVat===undefined&&(el.value==='?'||(el.value===''&&!rvatUnset(d)))) return;
   d[k]=(el.type==='number')?(el.value===''?'':Number(el.value)):((k==='commVat'||k==='autoNet'||k==='cxFee')?(el.value==='yes'):el.value);});
  document.querySelectorAll('[data-u]').forEach(el=>{const k=el.dataset.u;
   d[k]=(el.type==='number')?(el.value===''?'':Number(el.value)):el.value;});
@@ -2783,7 +2844,7 @@ function parseAirbnbEmail(txt,units,todayISO){
  return out;
 }
 const BLANK_B={unitId:'',apt:'',platform:'Airbnb',ref:'',checkin:'',checkout:'',gross:'',commission:'',
- net:'',fx:'',clean:0,laundry:0,deposit:'',depositKept:'',commVat:true,cashBy:'',cashWho:'',autoNet:true,status:dfltStatus('Airbnb'),notes:''};
+ net:'',fx:'',clean:0,laundry:0,deposit:'',depositKept:'',commVat:true,cashBy:'',cashWho:'',autoNet:true,roomVat:'?',status:dfltStatus('Airbnb'),notes:''};
 const BLANK_U={name:'',owner:'',rooms:1,mgmtPct:.15,myOwnPct:0,cleanFee:0,cleanBy:'owner',laundryFee:0,
  laundryBy:'owner',maintPct:0,maintBy:'owner',suppliesPct:0,suppliesBy:'owner',fxMode:'off',ownerPhone:'',waAuto:'off',airbnb:'',booking:'',gathern:'',maps:'',notes:''};
 const BLANK_E={date:'',unitId:'',category:'صيانة',description:'',amount:'',paidBy:'أنا',chargeTo:'owner',collected:'غير محصّل'};
@@ -2796,11 +2857,11 @@ function download(name,text,type){
 }
 function toCSV(){
  const rows=[['الوحدة','الشقة','المنصة','رقم الحجز','الدخول','الخروج','الليالي','الشهر','صافي التحويل','ربح العملة',
-  'العمولة (شاملة الضريبة)','إجمالي الدخل','رسوم الإدارة','النظافة','المغسلة','الصيانة','المستلزمات','صافي الإدارة','حصص الشركاء','صافي ربحي','صافي ربح المالك','الحالة','التأمين','خُصم من التأمين','التأمين لم يُرجَع']];
+  'العمولة (شاملة الضريبة)','إجمالي الدخل','رسوم الإدارة','النظافة','المغسلة','الصيانة','المستلزمات','صافي الإدارة','حصص الشركاء','صافي ربحي','صافي ربح المالك','الحالة','التأمين','خُصم من التأمين','التأمين لم يُرجَع','ضريبة الغرفة']];
  S.bookings.forEach(b=>{const u=unitById(b.unitId),r=calc(b,u);
   rows.push([u?u.name:'',b.apt,b.platform,b.ref,b.checkin,b.checkout,nights(b),monthOf(b.checkin),
    netOf(b),effFx(b,u),commDue(b),r.base,r.mgmtFee,r.clean,r.laundry,r.maint,r.supplies,r.mgrNet,r.moh,r.myNet,r.ownerNet,b.status,
-   n(b.deposit),n(b.depositKept),depHeld(b)]);});
+   n(b.deposit),n(b.depositKept),depHeld(b),roomVat(b)]);});
  return '\uFEFF'+rows.map(r=>r.map(c=>{const s=String(c==null?'':c);
   return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n');
 }
@@ -2954,6 +3015,7 @@ document.addEventListener('click',function(ev){
      render(); return; }
    }
    delete d.calYm;
+   if(d.roomVat==='?'||(!d.id&&d.platform!=='Booking')) delete d.roomVat;   // ما تنطبق على هالحجز
    if(d.id) S.bookings=S.bookings.map(x=>x.id===d.id?d:x);
    else { d.id=uid(); S.bookings.push(d); _newBooking=d; } }
   if(modal.t==='u'){ if(!d.name){ toast('اكتب اسم الوحدة.'); return; }
@@ -3182,7 +3244,7 @@ document.addEventListener('change',function(ev){
  if(el.dataset.pay!=null){ S.payouts[el.dataset.pay]=el.value; commit(); return; }
  if(el.dataset.comm!=null){ S.comm=Object.assign({},DEFC,S.comm||{}); S.comm[el.dataset.comm]=n(el.value)/100; commit(); return; }
  if(el.dataset.target!=null){ S.target[el.dataset.target]=el.value; commit(); return; }
- if(el.dataset.b==='commission'||el.dataset.b==='commVat'||el.dataset.b==='cashBy'||el.dataset.b==='gross'||el.dataset.b==='autoNet'){ readModal(); render(); return; }
+ if(el.dataset.b==='commission'||el.dataset.b==='commVat'||el.dataset.b==='cashBy'||el.dataset.b==='gross'||el.dataset.b==='autoNet'||el.dataset.b==='roomVat'){ readModal(); render(); return; }
  if(el.dataset.b==='cxFee'||el.dataset.b==='payVia'){ readModal(); if(modal.data.cxFee){ modal.data.clean=0; modal.data.laundry=0; } render(); return; }
  if(el.dataset.b==='status'){ readModal(); if(modal) modal.stTouched=true; return; }   // اختيار يدوي للحالة — ما نغيّره تلقائياً بعدها
  if(el.dataset.b==='unitId'||el.dataset.b==='platform'){
@@ -3556,7 +3618,7 @@ function kpiFor(units,from,to){
    if(b.checkin>=from&&b.checkin<=to) BK++;
    const p=b.platform||'أخرى'; const c=ch[p]=ch[p]||{sn:0,rev:0,bk:0,gross:0,comm:0};
    c.sn+=ni; c.rev+=r.base*f; if(b.checkin>=from&&b.checkin<=to) c.bk++;
-   if(n(b.gross)>0&&commDue(b)>0){ c.gross+=n(b.gross)*f; c.comm+=commDue(b)*f; }
+   if(n(b.gross)>0&&commDue(b)>0){ c.gross+=roomPrice(b)*f; c.comm+=commDue(b)*f; }
   });
   COST+=S.expenses.filter(e=>e.unitId===u.id&&e.date>=from&&e.date<=to).reduce((a,e)=>a+n(e.amount),0);
  });
@@ -3647,7 +3709,7 @@ function gopTable(units,from,to){
 
 /* ══════════════════════ سجل التعديلات — العرض ══════════════════════ */
 const AUD_FL={unitId:'الوحدة',apt:'الغرفة',platform:'المنصة',ref:'رقم الحجز',checkin:'الدخول',checkout:'الخروج',
- gross:'سعر الضيف',commission:'العمولة',commVat:'ضريبة العمولة',net:'صافي التحويل',fx:'ربح العملة',clean:'النظافة',
+ gross:'سعر الضيف',commission:'العمولة',commVat:'ضريبة العمولة',roomVat:'ضريبة الغرفة',payVia:'وين وصل المبلغ',net:'صافي التحويل',fx:'ربح العملة',clean:'النظافة',
  laundry:'المغسلة',deposit:'التأمين',depositKept:'خُصم من التأمين',status:'الحالة',notes:'ملاحظات',cashBy:'الكاش',
  amount:'المبلغ',date:'التاريخ',archived:'مؤرشفة',mgmtPct:'نسبة الإدارة',myOwnPct:'نسبة ملكيتي',owner:'المالك',
  name:'الاسم',rooms:'الغرف',fxMode:'فرق العملة',mohPct:'نسبة محمد (قديم)',mohBase:'أساس محمد (قديم)',pct:'النسبة',base:'الأساس',fixed:'مبلغ ثابت',fixedPer:'الثابت لكل',expPct:'من المصروفات',partnerId:'الشريك',phone:'الجوال',category:'البند',
@@ -3658,6 +3720,7 @@ function audVal(v){
  if(typeof v==='boolean') return v?'نعم':'لا';
  if(typeof v==='object') return Object.keys(v).filter(k=>v[k]).map(k=>k).join('، ')||'—';
  if(typeof v==='number') return fmt(v,2);
+ if(v==='incl') return 'السعر شاملها'; if(v==='excl') return 'السعر قبلها';
  const t=String(v); return t.length>60?t.slice(0,60)+'…':t;
 }
 function audDesc(e){
@@ -3669,7 +3732,7 @@ function audDesc(e){
  let det='';
  if(e.changes) det=Object.keys(e.changes).map(function(f){ const c=e.changes[f];
    if(e.coll==='transfers'){ const a=c[0]||{}, b=c[1]||{}; return Object.keys(Object.assign({},a,b)).filter(k=>!!a[k]!==!!b[k])
-     .map(k=>(b[k]?'✓ ':'✗ ')+((k.indexOf('pt_')===0?{[k]:'حصة '+ptName(k.slice(3))}:{in:'وصل المبلغ',owner:'تحويل المالك',moh:'حصة '+(partnerById(PT_LEGACY)?ptName(PT_LEGACY):'محمد'),mine:'حصتي',clean:'النظافة',laundry:'المغسلة',comm:'العمولة',dep:'التأمين',maint:'الصيانة',sup:'المستلزمات'})[k]||k)).join('، '); }
+     .map(k=>(b[k]?'✓ ':'✗ ')+((k.indexOf('pt_')===0?{[k]:'حصة '+ptName(k.slice(3))}:{in:'وصل المبلغ',owner:'تحويل المالك',moh:'حصة '+(partnerById(PT_LEGACY)?ptName(PT_LEGACY):'محمد'),mine:'حصتي',clean:'النظافة',laundry:'المغسلة',comm:'العمولة',rvat:'ضريبة الغرفة',dep:'التأمين',maint:'الصيانة',sup:'المستلزمات'})[k]||k)).join('، '); }
    return '<b>'+E(AUD_FL[f]||f)+'</b>: '+E(audVal(c[0]))+' ← '+E(audVal(c[1])); }).join(' · ');
  if(e.op==='add'&&e.after&&e.coll==='bookings') det='صافي '+E(audVal(e.after.net||e.after.gross))+' · '+E(e.after.status||'');
  if(e.op==='delete'&&e.before) det='<span style="color:var(--clay)">انحذف: '+E(auditRef(e.coll,e.before)||e.id)+'</span>';
