@@ -24,6 +24,10 @@ bookings = [
     B('bank', '2026-11-15', '2026-11-17', gross=1150, roomVat='incl', payVia='bank'),
     B('pp', '2026-11-18', '2026-11-20', gross=1150, roomVat='incl', payVia='paypal'),
     B('cash', '2026-11-21', '2026-11-23', gross=1150, roomVat='incl', cashBy='owner'),
+    B('dec_unset', '2026-12-03', '2026-12-05', commission=170),
+    B('dec_excl', '2026-12-06', '2026-12-08', commission=170, roomVat='excl'),
+    B('dec_twice', '2026-12-09', '2026-12-11', commission=170, roomVat='incl'),
+    B('dec_missed', '2026-12-12', '2026-12-14', gross=1150, commission=170, roomVat='excl'),
     B('air', '2026-11-24', '2026-11-26', platform='Airbnb', gross='', commission='', net=500, roomVat='incl'),
 ]
 for b in bookings:
@@ -48,7 +52,12 @@ with sync_playwright() as p:
          pp:ppAmt(b),iss:checkBooking(b).map(x=>x.msg).join('|')}; }); return o; }""")
     check('حجز قديم: الصافي = سعر الضيف − العمولة وضريبتها، بدون ضريبة غرفة', r['old']['net'] == 793 and r['old']['vat'] == 0 and 'rvat' not in r['old']['s'] and 'ضريبة غرفة' not in r['old']['iss'], r['old'])
     check('حجز قديم يدوي (بدون commVat/autoNet): الصافي المكتوب والعمولة المكتوبة', r['old_legacy']['net'] == 820 and r['old_legacy']['comm'] == 180, r['old_legacy'])
-    check('حجز نوفمبر ما تحدد له: نفس الرقم الأول + تنبيه', r['nov_unset']['net'] == 793 and 'ضريبة غرفة' in r['nov_unset']['iss'], r['nov_unset'])
+    check('حجز نوفمبر ما تحدد له: نفس الرقم الأول وبدون تنبيه (نوفمبر انتهى)', r['nov_unset']['net'] == 793 and 'ضريبة' not in r['nov_unset']['iss'], r['nov_unset'])
+    # سعر مسجّل قبل ضريبة الغرفة (زي حجوزات ديسمبر المصححة): ما تنخصم مرة ثانية
+    check('ديسمبر ما تحدد له والسعر قبل الضريبة: الصافي نفسه + تنبيه يدل على «قبلها»', r['dec_unset']['net'] == 804.5 and r['dec_unset']['vat'] == 0 and '«قبلها»' in r['dec_unset']['iss'], r['dec_unset'])
+    check('نفس الحجز بعد اختيار «قبلها»: الصافي نفسه وبدون تنبيه', r['dec_excl']['net'] == 804.5 and r['dec_excl']['vat'] == 150 and 'ضريبة' not in r['dec_excl']['iss'], r['dec_excl'])
+    check('اختيار «شاملها» بالغلط والسعر قبلها: تنبيه بالخصم مرتين', 'مرة ثانية' in r['dec_twice']['iss'], r['dec_twice'])
+    check('اختيار «قبلها» بالغلط والسعر شاملها: تنبيه', 'شامل ضريبة الغرفة' in r['dec_missed']['iss'], r['dec_missed'])
     for k in ('incl', 'excl'):
         x = r[k]
         check('%s: غرفة 1000، ضيف 1150، ضريبة 150، عمولة 207، صافي 793' % k,

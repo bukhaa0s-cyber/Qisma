@@ -15,7 +15,7 @@ const bookingFields = {
   commission: N('Platform commission in SAR before VAT; the app adds 15%.'), net: N('Net payout in SAR, for Airbnb, Gathern and direct bookings. For Booking.com leave out: the app calculates it.'),
   ...(HAS_ROOM_VAT ? { room_vat: S("Booking.com only: 'incl' price includes 15% room VAT, 'excl' price is before it, '' no room VAT.", { enum: ['incl', 'excl', ''] }) } : {}),
   status: S('Payment status. Use قيد التحصيل until the user says the money arrived.', ST), cleaning: N('Overrides the unit default.'), laundry: N('Overrides the unit default.'),
-  paid_via: S("Booking.com only: 'paypal' if paid out through PayPal, else ''."), cash_received_by: S("Booking/Google cash stays: '', owner, me, moh, or pt:<partner id>."),
+  paid_via: S("Booking.com only: 'paypal' if paid out through PayPal, " + (HAS_ROOM_VAT ? "'bank' if Booking.com collected from the guest and paid out by bank (it withholds the room VAT itself), " : '') + "else ''."), cash_received_by: S("Booking/Google cash stays: '', owner, me, moh, or pt:<partner id>."),
   cancellation_fee: T('true when this is only a cancellation fee and the guest did not stay.'), deposit: N('Security deposit received.'), deposit_kept: N('Part of the deposit kept.'), notes: S('Notes, e.g. guest name.'),
 };
 const def = (name, title, description, properties, required = [], ro = false) => ({ name: 'qisma_' + name, title, description, inputSchema: { type: 'object', properties, required, additionalProperties: false }, annotations: { title, readOnlyHint: ro, destructiveHint: !ro && /update|set/.test(name), idempotentHint: ro || name === 'set_transfer', openWorldHint: false } });
