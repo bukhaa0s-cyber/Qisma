@@ -1,5 +1,6 @@
 // القراءة والكتابة في السحابة بنفس دخول عبدالعزيز في قِسمة، وتحت نفس قواعد Firestore. ما فيه مفتاح إداري.
 import { QismaError } from './engine.mjs';
+import { APP_FILE } from './generated/app.mjs';
 
 const enc = (v) => {
   if (v === null || v === undefined) return { nullValue: null };
@@ -15,7 +16,7 @@ const EP = (env) => ({
   token: env.TEST_TOKEN_URL || 'https://securetoken.googleapis.com/v1/token',
   idt: env.TEST_IDENTITY_URL || 'https://identitytoolkit.googleapis.com/v1',
   fs: env.TEST_FIRESTORE_URL || 'https://firestore.googleapis.com/v1',
-  page: env.TEST_PAGE_URL || 'https://bukhaa0s-cyber.github.io/Qisma/qisma.html',
+  page: env.TEST_PAGE_URL || 'https://bukhaa0s-cyber.github.io/Qisma/' + APP_FILE,
 });
 const j = async (r) => { try { return await r.json(); } catch { return {}; } };
 

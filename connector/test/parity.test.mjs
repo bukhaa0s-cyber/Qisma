@@ -3,14 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from '../build.mjs';
+import { build, APP_FILE } from '../build.mjs';
 import { Qisma } from '../src/engine.mjs';
 import { ops } from '../src/ops.mjs';
 import { RealApp } from './realapp.mjs';
 import { seed, units, rng } from './fixtures.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const HTML = process.env.QISMA_HTML || path.join(here, '../../qisma.html');
+const HTML = process.env.QISMA_HTML || path.join(here, '../..', APP_FILE);
 const { makeApp } = await import(build(HTML, path.join(here, '../src/generated/app.mjs')));
 const inTZ = (tz, f) => { const o = process.env.TZ; process.env.TZ = tz; try { return f(); } finally { process.env.TZ = o || 'UTC'; } };
 const real = (f) => inTZ('Asia/Riyadh', f), conn = (f) => inTZ('UTC', f);

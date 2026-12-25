@@ -8,7 +8,7 @@ import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { seed } from './fixtures.mjs';
 
 const W = 'http://localhost:8787', FS = 'http://127.0.0.1:8085/v1/projects/qisma-3dc02/databases/(default)/documents', AU = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
-const html = readFileSync(new URL('../../qisma.html', import.meta.url), 'utf8'), OWNER = /OWNER_EMAIL='([^']+)'/.exec(html)[1], SECOND = /USER_EMAILS=\['([^']+)'/.exec(html)[1], adm = { authorization: 'Bearer owner', 'content-type': 'application/json' };
+const html = readFileSync(new URL('../../qisma-v2.html', import.meta.url), 'utf8'), OWNER = /OWNER_EMAIL='([^']+)'/.exec(html)[1], SECOND = /USER_EMAILS=\['([^']+)'/.exec(html)[1], adm = { authorization: 'Bearer owner', 'content-type': 'application/json' };
 const get = async (d) => { const r = await fetch(`${FS}/qisma/${d}`, { headers: adm }); return r.ok ? r.json() : null; };
 const put = (d, json) => fetch(`${FS}/qisma/${d}`, { method: 'PATCH', headers: adm, body: JSON.stringify({ fields: { json: { stringValue: json }, updated: { integerValue: String(Date.now()) } } }) });
 const google = async (email, verified = true) => (await (await fetch(AU + '/accounts:signInWithIdp?key=x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requestUri: 'http://localhost', returnSecureToken: true, postBody: 'providerId=google.com&id_token=' + encodeURIComponent(JSON.stringify({ sub: 's' + email, email, email_verified: verified })) }) })).json());
