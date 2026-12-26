@@ -55,7 +55,7 @@ const tools = (await c.listTools()).tools; assert.equal(tools.length, 10); asser
 // 2) قراءة ما تكتب شي
 const v0 = (await get('data')).updateTime;
 assert.equal((await call(c, 'overview')).bookings, 304); assert.equal((await call(c, 'list_bookings', { unit: 'وحدة دال', limit: 3 })).shown, 3);
-const N = { unit: 'وحدة دال', platform: 'Booking', checkin: '2027-01-10', checkout: '2027-01-11', ref: '5852000001', guest_price: 214.56, commission: 36.48, status: 'قيد التحصيل', cleaning: 0, laundry: 0, notes: 'ضيف وهمي' };
+const N = { unit: 'وحدة دال', platform: 'Booking', checkin: '2027-01-10', checkout: '2027-01-11', ref: '5852000001', guest_price: 214.56, commission: 36.48, room_vat: 'excl', paid_via: '', status: 'قيد التحصيل', cleaning: 0, laundry: 0, notes: 'ضيف وهمي' };
 if (process.env.STALE) { assert.match((await call(c, 'add_booking', N)).error, /نسخة أحدث/); assert.equal((await get('data')).updateTime, v0); step('نزلت نسخة أحدث من قِسمة: الكتابة توقفت وما تغيّر شي'); process.exit(0); }
 const dry = await call(c, 'add_booking', { ...N, dry_run: true }); assert.equal(dry.saved.net, 172.61); assert.deepEqual([dry.saved.split.me, dry.saved.split.owner], [17.26, 138.09]);
 assert.equal((await get('data')).updateTime, v0); step('القراءة والتجربة ما كتبت شي، وصافي 214.56 طلع 172.61');

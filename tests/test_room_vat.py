@@ -64,8 +64,8 @@ with sync_playwright() as p:
               (x['room'], x['paid'], x['vat'], x['comm'], x['net'], x['due'], x['s'].get('rvat')) == (1000, 1150, 150, 207, 793, 150, 150), x)
         check('%s: المالك + أنا + الشركاء = الصافي' % k, abs(x['sum'] - 793) < .011 and abs(x['own'] - 634.4) < .011, x)
     check('بدون ضريبة (مراجَع): نفس الأول وبدون تنبيه', r['none']['net'] == 793 and r['none']['vat'] == 0 and 'ضريبة غرفة' not in r['none']['iss'], r['none'])
-    for k in ('bank', 'pp'):
-        check('%s: Booking خصم الضريبة — الصافي نفسه وما فيه طلب دفع' % k, r[k]['net'] == 793 and r[k]['vat'] == 150 and r[k]['due'] == 0 and 'rvat' not in r[k]['s'], r[k])
+    for k, net in (('bank', 771.1), ('pp', 793)):
+        check('%s: Booking خصم الضريبة — وما فيه طلب دفع' % k, r[k]['net'] == net and r[k]['vat'] == 150 and r[k]['due'] == 0 and 'rvat' not in r[k]['s'], r[k])
     check('PayPal: المتوقع وصوله = سعر الغرفة (بدون الضريبة، والعمولة ما انخصمت)', r['pp']['pp'] == 1000, r['pp'])
     check('كاش عند المالك: يحوّل كل اللي معه ناقص نصيبه (يشمل الضريبة)', abs(r['cash']['s'].get('owner', 0) - (1150 - 634.4)) < .011, r['cash'])
     check('Airbnb ما تنطبق عليه', r['air']['net'] == 500 and r['air']['vat'] == 0 and 'rvat' not in r['air']['s'], r['air'])
@@ -78,7 +78,7 @@ with sync_playwright() as p:
     # النموذج: حجز جديد
     def open_new():
         pg.evaluate("()=>{ msg=''; dialog=null; modal={t:'b',data:Object.assign({},BLANK_B,{unitId:'u1',checkin:'2026-12-10',checkout:'2026-12-12'})}; render(); }")
-        pg.select_option('[data-b=platform]', 'Booking'); pg.wait_for_timeout(50)
+        pg.select_option('[data-b=platform]', 'Booking'); pg.wait_for_timeout(50); pg.select_option('[data-b=payVia]', '')
     n0 = pg.evaluate("()=>S.bookings.length")
     open_new(); pg.fill('[data-b=ref]', 'NEW1'); pg.fill('[data-b=commission]', '180'); pg.fill('[data-b=gross]', '1150')
     pg.click('[data-act=saveM]'); pg.wait_for_timeout(100)

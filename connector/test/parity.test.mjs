@@ -14,7 +14,7 @@ const HTML = process.env.QISMA_HTML || path.join(here, '../..', APP_FILE);
 const { makeApp } = await import(build(HTML, path.join(here, '../src/generated/app.mjs')));
 const inTZ = (tz, f) => { const o = process.env.TZ; process.env.TZ = tz; try { return f(); } finally { process.env.TZ = o || 'UTC'; } };
 const real = (f) => inTZ('Asia/Riyadh', f), conn = (f) => inTZ('UTC', f);
-const hasRV = /data-b="roomVat"/.test(makeApp.toString());
+const hasRV = /data-b="roomVat"/.test(makeApp.toString()), hasPF = /data-b="payFee"/.test(makeApp.toString());
 
 // المعرّفات عشوائية في الطرفين: نوحّدها حسب ترتيب الظهور
 function canon(st) {
@@ -31,8 +31,8 @@ const FIG = `JSON.stringify(S.bookings.map(b=>{const r=R(b);return [b.ref,netOf(
 const figs = (q) => q.S.bookings.map((b) => { const r = q.app.R(b); return [b.ref, q.app.netOf(b), q.app.commDue(b), r.base, r.myNet, r.moh, r.ownerNet, r.costs]; });
 const STMT = (u, m) => `(()=>{const D=stmtDataFor('${u}','${m}-01',lastDay('${m}'));return JSON.stringify([D.dueT,D.trf,D.remain,D.exT,D.T.own])})()`;
 
-const DOM = { ref: 'ref', apt: 'apt', guest_price: 'gross', commission: 'commission', commission_excludes_vat: 'commVat', auto_net: 'autoNet', net: 'net', room_vat: 'roomVat', fx: 'fx', cleaning: 'clean', laundry: 'laundry', status: 'status', cancellation_fee: 'cxFee', paid_via: 'payVia', cash_received_by: 'cashBy', deposit: 'deposit', deposit_kept: 'depositKept', notes: 'notes' };
-const SEQ = ['paid_via', 'cancellation_fee', 'ref', 'apt', 'guest_price', 'commission', 'commission_excludes_vat', 'auto_net', 'net', 'room_vat', 'fx', 'cleaning', 'laundry', 'status', 'cash_received_by', 'deposit', 'deposit_kept', 'notes'];
+const DOM = { ref: 'ref', apt: 'apt', guest_price: 'gross', commission: 'commission', commission_excludes_vat: 'commVat', auto_net: 'autoNet', net: 'net', room_vat: 'roomVat', online_payment_fee: 'payFee', fx: 'fx', cleaning: 'clean', laundry: 'laundry', status: 'status', cancellation_fee: 'cxFee', paid_via: 'payVia', cash_received_by: 'cashBy', deposit: 'deposit', deposit_kept: 'depositKept', notes: 'notes' };
+const SEQ = ['paid_via', 'cancellation_fee', 'ref', 'apt', 'guest_price', 'commission', 'commission_excludes_vat', 'auto_net', 'net', 'room_vat', 'online_payment_fee', 'fx', 'cleaning', 'laundry', 'status', 'cash_received_by', 'deposit', 'deposit_kept', 'notes'];
 const uid = (n) => units.find((u) => u.name === n).id;
 function realFill(R, a) {
   if (a.platform !== undefined) R.set('b', 'platform', a.platform);
@@ -64,7 +64,7 @@ test('304 حجز + 40 عملية عشوائية: الموصّل = قِسمة ب�
     const d0 = Date.UTC(2027, 0, 1) + i * 5 * 864e5, day = (t) => new Date(t).toISOString().slice(0, 10);
     if (op === 'add_booking') {
       const p = pick(['Booking', 'Airbnb', 'Gathern', 'Google', 'مباشر']); a = { unit: pick(units).name, platform: p, checkin: day(d0), checkout: day(d0 + (1 + Math.floor(r() * 40 % 5)) * 864e5), ref: 'N' + i, status: pick(['قيد التحصيل', 'مُحصّل']), notes: 'ضيف "س" <' + i + '> & غيره' };
-      if (p === 'Booking') { a.guest_price = money(); a.commission = Math.round(a.guest_price * 17) / 100; if (hasRV) a.room_vat = pick(['incl', 'excl', '']); if (r() < 0.3) a.cash_received_by = 'owner'; if (r() < 0.2) a.paid_via = 'paypal'; if (r() < 0.2) a.cancellation_fee = true; } else a.net = money();
+      if (p === 'Booking') { a.guest_price = money(); a.commission = Math.round(a.guest_price * 17) / 100; if (hasRV) a.room_vat = pick(['incl', 'excl', '']); if (r() < 0.3) a.cash_received_by = 'owner'; if (hasPF) { a.paid_via = pick(['', 'bank', 'bank', 'paypal']); if (a.paid_via === 'bank' && r() < 0.4) a.online_payment_fee = 9.87; } else if (r() < 0.2) a.paid_via = 'paypal'; if (r() < 0.2) a.cancellation_fee = true; } else a.net = money();
       if (r() < 0.3) { a.deposit = 300; a.deposit_kept = 50; } if (r() < 0.3) a.cleaning = 33.5;
     } else if (op === 'update_booking') { const b = pick(q.S.bookings.filter((x) => x.checkin >= '2026-10-01')); a = { booking: b.id, notes: 'معدّل ' + i }; if (b.platform === 'Booking') a.guest_price = money(); else a.net = money(); if (r() < 0.5) a.status = 'مُحصّل'; }
     else if (op === 'set_transfer') { const b = pick(q.S.bookings.filter((x) => x.checkin >= '2026-10-01' && x.status !== 'ملغي')); const s = pick(conn(() => q.app.steps(b, q.app.unitById(b.unitId)))); a = { booking: b.id, step: s.k, done: !q.app.isDone(b, s.k) }; }

@@ -32,6 +32,7 @@ export function viewBooking(q, b, full) {
     split: { me: r2(r.myNet), owner: r2(r.ownerNet), partners: Object.fromEntries(Object.entries(r.parts || {}).map(([k, v]) => [a.ptName(k), r2(v)])), costs: r2(r.costs) },
   };
   if (a.roomVat && a.roomVat(b) > 0) o.room_vat = r2(a.roomVat(b));
+  if (a.psfOf && a.psfOf(b) > 0) o.online_payment_fee = r2(a.psfOf(b));
   if (full) {
     o.fields = Object.fromEntries(Object.entries(b).filter(([k]) => k !== 'calYm'));
     o.total_income = r2(r.base); o.fx = r2(r.fxAmt); o.mgmt_fee = r2(r.mgmtFee);
@@ -51,15 +52,16 @@ function warnings(q, b) {
 }
 
 const B = { ref: 'ref', apt: 'apt', guest_price: 'gross', commission: 'commission', commission_excludes_vat: 'commVat', net: 'net', auto_net: 'autoNet',
-  room_vat: 'roomVat', fx: 'fx', cleaning: 'clean', laundry: 'laundry', status: 'status', cancellation_fee: 'cxFee', paid_via: 'payVia',
+  room_vat: 'roomVat', online_payment_fee: 'payFee', fx: 'fx', cleaning: 'clean', laundry: 'laundry', status: 'status', cancellation_fee: 'cxFee', paid_via: 'payVia',
   cash_received_by: 'cashBy', deposit: 'deposit', deposit_kept: 'depositKept', notes: 'notes' };
 // الترتيب مهم: المنصة والوحدة تعبّي أشياء تلقائياً (الحالة والنظافة)، والقيم المكتوبة تجي بعدها
-const ORDER = ['paid_via', 'cancellation_fee', 'ref', 'apt', 'guest_price', 'commission', 'commission_excludes_vat', 'auto_net', 'net', 'room_vat', 'fx', 'cleaning', 'laundry', 'status', 'cash_received_by', 'deposit', 'deposit_kept', 'notes'];
+const ORDER = ['paid_via', 'cancellation_fee', 'ref', 'apt', 'guest_price', 'commission', 'commission_excludes_vat', 'auto_net', 'net', 'room_vat', 'online_payment_fee', 'fx', 'cleaning', 'laundry', 'status', 'cash_received_by', 'deposit', 'deposit_kept', 'notes'];
 
 function fill(q, a, isNew) {
   if (a.platform !== undefined) q.set('b', 'platform', a.platform);
   if (a.unit !== undefined) q.set('b', 'unitId', findUnit(q, a.unit).id);
   const cur = q.app.modal.data;
+  need(a.online_payment_fee === undefined || (a.paid_via ?? cur.payVia) === 'bank', 'رسوم الدفع أونلاين تنكتب بس لحجز Booking دفعه الضيف أونلاين (paid_via = bank).');
   if (a.checkin !== undefined || a.checkout !== undefined || isNew) q.dates(a.checkin ?? cur.checkin, a.checkout ?? cur.checkout);
   for (const k of ORDER) if (a[k] !== undefined && a[k] !== null) q.set('b', B[k], a[k]);
 }
