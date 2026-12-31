@@ -2442,7 +2442,7 @@ function vUnit(){
    '<div class="rule"><span>نسبة الإدارة</span><b class="num">'+(n(u.mgmtPct)*100).toFixed(1).replace(/\.0$/,'')+'%</b></div>'+
    '<div class="rule"><span>نسبة ملكيتي</span><b class="num">'+(n(u.myOwnPct)*100).toFixed(1).replace(/\.0$/,'')+'%</b></div>'+
    '<div class="rule"><span>النظافة</span><b>'+fmt(u.cleanFee)+' ر.س · على '+who(u.cleanBy)+'</b></div>'+
-   '<div class="rule"><span>المغسلة</span><b>'+fmt(u.laundryFee)+' ر.س · على '+(u.laundryFrom&&u.laundryBy2?who(u.laundryBy2)+' من '+E(u.laundryFrom)+' (قبله على '+who(u.laundryBy)+')':who(u.laundryBy))+'</b></div>'+
+   '<div class="rule"><span>المغسلة</span><b>'+fmt(u.laundryFee)+' ر.س · على '+(u.laundryFrom&&u.laundryBy2?who(u.laundryBy2)+' من '+E(u.laundryFrom):who(u.laundryBy))+'</b></div>'+
    '<div class="rule"><span>صيانة</span><b>'+(n(u.maintPct)*100).toFixed(1).replace(/\.0$/,'')+'% · على '+who(u.maintBy)+'</b></div>'+
    '<div class="rule"><span>مستلزمات</span><b>'+(n(u.suppliesPct)*100).toFixed(1).replace(/\.0$/,'')+'% · على '+who(u.suppliesBy)+'</b></div>'+
    '<div class="rule"><span>فرق صرف Airbnb</span><b style="color:'+
