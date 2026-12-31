@@ -26,5 +26,6 @@
 npm install
 npm test                                     # مطابقة الموصّل مع qisma-v2.html الحقيقي
 QISMA_HTML=../qisma.html npm test            # على الواجهة القديمة أو أي نسخة ثانية
+node --test test/laundry_from.test.mjs         # تغيير جهة المغسلة من تاريخ (بدون npm install)
 node test/e2e.mjs                            # الربط كامل على محاكيات Firebase (التفاصيل أول الملف)
 ```

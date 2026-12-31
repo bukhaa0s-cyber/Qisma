@@ -1100,6 +1100,9 @@ function effFx(b,u){
  if(e.tot<=0) return 0;
  return ppAmt(b)/e.tot*e.gain;
 }
+/* المغسلة على مين؟ u.laundryBy لكل الحجوزات. ولو تغيّر الاتفاق: u.laundryFrom (تاريخ دخول) + u.laundryBy2 (الجهة الجديدة)
+   تسري على الحجوزات اللي دخولها من هذا التاريخ وبعده، واللي قبله تبقى على حسابها بدون أي تغيير. */
+const laundrySide=(b,u)=>u.laundryFrom&&u.laundryBy2&&String((b&&b.checkin)||today())>=u.laundryFrom?u.laundryBy2:u.laundryBy;
 function calc(b,u){
  const netAmt=netOf(b), fxAmt=effFx(b,u);
  const mine=!!(u&&u.fxMode==='mine');
@@ -1109,7 +1112,7 @@ function calc(b,u){
  const mgmtFee=splitBase*n(u.mgmtPct), clean=n(b.clean), laundry=n(b.laundry);
  const maintOn=u.maintBy==='mgr'?mgmtFee:splitBase-mgmtFee, maint=maintOn*n(u.maintPct);
  const supOn=u.suppliesBy==='mgr'?mgmtFee:splitBase-mgmtFee, supplies=supOn*n(u.suppliesPct);
- const dedMgr=(u.cleanBy==='mgr'?clean:0)+(u.laundryBy==='mgr'?laundry:0)+
+ const dedMgr=(u.cleanBy==='mgr'?clean:0)+(laundrySide(b,u)==='mgr'?laundry:0)+
               (u.maintBy==='mgr'?maint:0)+(u.suppliesBy==='mgr'?supplies:0);
  const dedOwn=clean+laundry+maint+supplies-dedMgr;
  const mgrNet=mgmtFee-dedMgr, pool=splitBase-mgmtFee-dedOwn, myOwn=pool*n(u.myOwnPct);
@@ -1505,6 +1508,7 @@ const TIPS={
  mgmtPct:['نسبة الإدارة','أجرة إدارتك من صافي التحويل. مثال: 20% يعني من كل 1,000 ريال توصل، 200 لك كإدارة والباقي يروح للمالك (بعد الخصومات). لو الوحدة ملكك بالكامل، تقدر تخليها صفر.'],
  myOwnPct:['نسبة ملكيتي','حصتك كمالك من اللي يبقى بعد الإدارة والخصومات. 100% لو الوحدة ملكك، 50% لو شراكة مناصفة، وصفر لو أنت مدير بس وما تملك شي.'],
  fxMode:['فرق صرف Airbnb','فلوس Airbnb تجي بالدولار على PayPal. لما تسحبها وتسجّل السحبة، التطبيق يحسب الفرق بين المتوقع واللي وصلك ويوزّعه على حجوزات الفترة. «مشترك» يتقاسمه الكل بالنسب، و«لي بالكامل» يروح لك أنت بس، و«معطّل» ما ينحسب.'],
+ laundryFrom:['تتغيّر من دخول','لو تغيّر الاتفاق على المغسلة: اكتب أول تاريخ دخول يسري عليه، واختر الجهة الجديدة في الخانة اللي بعدها. الحجوزات اللي دخولها قبل هذا التاريخ تبقى على حسابها الأول وما تتغيّر.'],
  cleanBy:['تُخصم من','«نسبة الإدارة» يعني التكلفة تنخصم من حصتك أنت. «جانب المالك» يعني تنخصم من نصيب المالك قبل ما يوصله.'],
  net:['صافي التحويل','المبلغ اللي يوصلك فعلاً من المنصة بعد عمولتها، وهو أساس كل الحسابات.\n• Airbnb: اكتب «الإجمالي مقابل N ليالٍ» من صفحة الحجز.\n• Gathern: اللي يوصلك منهم.\n• مباشر أو Google: المبلغ كامل.\n• Booking: خلّه فاضي، التطبيق يحسبه من سعر الضيف والعمولة.'],
  gross:['سعر الضيف','لحجوزات Booking: «السعر الإجمالي» من داخل صفحة الحجز، ثم حدد في «ضريبة الغرفة» هل الرقم شامل الـ15% أو قبلها. انتبه: الرقم في قائمة الحجوزات مو هو الإجمالي. لحجوزات Airbnb: خلّه فاضي.'],
@@ -2438,7 +2442,7 @@ function vUnit(){
    '<div class="rule"><span>نسبة الإدارة</span><b class="num">'+(n(u.mgmtPct)*100).toFixed(1).replace(/\.0$/,'')+'%</b></div>'+
    '<div class="rule"><span>نسبة ملكيتي</span><b class="num">'+(n(u.myOwnPct)*100).toFixed(1).replace(/\.0$/,'')+'%</b></div>'+
    '<div class="rule"><span>النظافة</span><b>'+fmt(u.cleanFee)+' ر.س · على '+who(u.cleanBy)+'</b></div>'+
-   '<div class="rule"><span>المغسلة</span><b>'+fmt(u.laundryFee)+' ر.س · على '+who(u.laundryBy)+'</b></div>'+
+   '<div class="rule"><span>المغسلة</span><b>'+fmt(u.laundryFee)+' ر.س · على '+(u.laundryFrom&&u.laundryBy2?who(u.laundryBy2)+' من '+E(u.laundryFrom)+' (قبله على '+who(u.laundryBy)+')':who(u.laundryBy))+'</b></div>'+
    '<div class="rule"><span>صيانة</span><b>'+(n(u.maintPct)*100).toFixed(1).replace(/\.0$/,'')+'% · على '+who(u.maintBy)+'</b></div>'+
    '<div class="rule"><span>مستلزمات</span><b>'+(n(u.suppliesPct)*100).toFixed(1).replace(/\.0$/,'')+'% · على '+who(u.suppliesBy)+'</b></div>'+
    '<div class="rule"><span>فرق صرف Airbnb</span><b style="color:'+
@@ -2893,6 +2897,12 @@ function closeViolation(){
  agrsOf(prev).concat(agrsOf(S)).forEach(g=>{ if(g&&g.unitId) uids[g.unitId]=1; });
  if(JSON.stringify(agrsOf(prev))!==JSON.stringify(agrsOf(S)))
   Object.keys(S.closes).forEach(m=>{ Object.keys(uids).forEach(u=>{ if(sig(prev,u,m)!==sig(S,u,m)) bad.push(m); }); });
+ // تاريخ تغيير جهة المغسلة: ما يرجع لورا على حجز في شهر مقفل
+ const pu={}; (prev.units||[]).forEach(u=>{ if(u&&u.id) pu[u.id]=u; });
+ (S.units||[]).forEach(function(u){ const o=pu[u.id];
+  if(!o||(String(o.laundryFrom||'')===String(u.laundryFrom||'')&&String(o.laundryBy2||'')===String(u.laundryBy2||''))) return;
+  (S.bookings||[]).forEach(function(b){ if(b.unitId!==u.id||!n(b.laundry)||laundrySide(b,o)===laundrySide(b,u)) return;
+   allocOf(b).map(a=>a.m).concat([monthOf(b.checkin)]).forEach(m=>{ if(isClosedM(m)) bad.push(m); }); }); });
  if(!bad.length) return '';
  return 'شهر '+mLabel(bad[0])+' مقفل — التعديل ما انحفظ. افتح الشهر من «كشف الملاك»، أو سجّل الفرق كتسوية في شهر مفتوح.';
 }
@@ -3411,6 +3421,9 @@ function unitModal(d){
  '<label class="f"><span>تُخصم النظافة من'+tipB('cleanBy')+'</span>'+sel('cleanBy',d.cleanBy)+'</label>'+
  '<label class="f"><span>المغسلة (ريال/حجز)</span><input type="number" data-u="laundryFee" value="'+E(d.laundryFee)+'"></label>'+
  '<label class="f"><span>تُخصم المغسلة من</span>'+sel('laundryBy',d.laundryBy)+'</label>'+
+ '<label class="f"><span>تتغيّر من دخول (اختياري)'+tipB('laundryFrom')+'</span><input type="date" data-u="laundryFrom" value="'+E(d.laundryFrom||'')+'"></label>'+
+ '<label class="f"><span>وبعده تُخصم المغسلة من</span><select data-u="laundryBy2"><option value="">— بدون تغيير —</option>'+
+ '<option value="mgr"'+(d.laundryBy2==='mgr'?' selected':'')+'>نسبة الإدارة</option><option value="owner"'+(d.laundryBy2==='owner'?' selected':'')+'>جانب المالك</option></select></label>'+
  '<label class="f"><span>صيانة %</span><input type="number" step="0.5" data-p="maintPct" value="'+pc(d.maintPct)+'"></label>'+
  '<label class="f"><span>تُخصم الصيانة من</span>'+sel('maintBy',d.maintBy)+'</label>'+
  '<label class="f"><span>مستلزمات %</span><input type="number" step="0.5" data-p="suppliesPct" value="'+pc(d.suppliesPct)+'"></label>'+
@@ -3980,6 +3993,8 @@ document.addEventListener('click',function(ev){
    if(d.id) S.bookings=S.bookings.map(x=>x.id===d.id?d:x);
    else { d.id=uid(); S.bookings.push(d); _newBooking=d; } }
   if(modal.t==='u'){ if(!d.name){ toast('اكتب اسم الوحدة.'); return; }
+   if(!!d.laundryFrom!==!!d.laundryBy2){ toast('المغسلة: اكتب تاريخ التغيير والجهة الجديدة مع بعض، أو فضّي الاثنين.'); return; }
+   if(!d.laundryFrom){ delete d.laundryFrom; delete d.laundryBy2; }
    if(d.id) S.units=S.units.map(x=>x.id===d.id?d:x); else { d.id=uid(); S.units.push(d); } }
   if(modal.t==='e'){ if(!d.date||!d.amount){ toast('اكتب التاريخ والمبلغ.'); return; }
    if(d.id) S.expenses=S.expenses.map(x=>x.id===d.id?d:x); else { d.id=d._newId||uid(); delete d._newId; S.expenses.push(d); } }
@@ -4676,7 +4691,7 @@ const AUD_FL={unitId:'الوحدة',apt:'الغرفة',platform:'المنصة',r
  amount:'المبلغ',date:'التاريخ',archived:'مؤرشفة',mgmtPct:'نسبة الإدارة',myOwnPct:'نسبة ملكيتي',owner:'المالك',
  name:'الاسم',rooms:'الغرف',fxMode:'فرق العملة',mohPct:'نسبة محمد (قديم)',mohBase:'أساس محمد (قديم)',pct:'النسبة',base:'الأساس',fixed:'مبلغ ثابت',fixedPer:'الثابت لكل',expPct:'من المصروفات',partnerId:'الشريك',phone:'الجوال',category:'البند',
  description:'الوصف',chargeTo:'على حساب',kind:'النوع',sar:'المبلغ بالريال',usd:'بالدولار',from:'من',to:'إلى',
- cleanFee:'رسوم النظافة',laundryFee:'رسوم المغسلة',maintPct:'الصيانة %',suppliesPct:'المستلزمات %',v:'القيمة'};
+ cleanFee:'رسوم النظافة',laundryFee:'رسوم المغسلة',laundryFrom:'تغيير جهة المغسلة من دخول',laundryBy2:'جهة المغسلة بعد التغيير',maintPct:'الصيانة %',suppliesPct:'المستلزمات %',v:'القيمة'};
 function audVal(v){
  if(v===null||v===undefined||v==='') return '—';
  if(typeof v==='boolean') return v?'نعم':'لا';
