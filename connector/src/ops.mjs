@@ -150,10 +150,12 @@ function viewExpense(q, e) {
   const u = q.app.unitById(e.unitId);
   return { id: e.id, date: e.date, unit: u ? u.name : '', category: e.category, description: e.description || '', amount: r2(e.amount), paid_by: e.paidBy, charge_to: e.chargeTo, collected: e.collected, owner_part: r2(q.app.ownerCut(e, u)), my_part: r2(q.app.myCut(e, u)) };
 }
-// التطبيق يفتح واتساب للمالك بعد الحجز الجديد. الموصّل ما يرسل شي: يرجّع النص بس
+// نص رسالة المالك من كود التطبيق. الإرسال نفسه (لو كان مفعّل) يصير بعد الحفظ في mcp.mjs
 function withOwnerNote(q, o) {
-  const m = q.opened.map((u) => /[?&]text=([^&]*)/.exec(u)).filter(Boolean)[0];
-  if (m) o.owner_message_not_sent = decodeURIComponent(m[1]);
+  const b = q.S.bookings.find((x) => x.id === o.saved.id), u = q.app.unitById(b.unitId);
+  const opened = q.opened.map((x) => /[?&]text=([^&]*)/.exec(x)).filter(Boolean)[0];   // نسخة من قِسمة ما فيها ownerNote
+  if (q.app.ownerNote) { if (u && u.ownerPhone && ['on', 'send'].includes(u.waAuto)) o.owner_message_not_sent = q.app.ownerNote(b); }
+  else if (opened) o.owner_message_not_sent = decodeURIComponent(opened[1]);
   return o;
 }
 export const WRITES = new Set(['add_booking', 'update_booking', 'set_transfer', 'add_expense', 'update_expense']);

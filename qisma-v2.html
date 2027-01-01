@@ -1564,7 +1564,7 @@ function vHelp(){
   '<li><b>النظافة والمغسلة</b>: مبلغ لكل حجز. <b>الصيانة والمستلزمات</b>: نسبة. ولكل وحدة تختار تنخصم من نسبة الإدارة أو من جانب المالك.</li>'+
   '<li><b>عدد الغرف</b>: لو أكثر من وحدة (مثل عمارة)، اكتب رقم الغرفة في كل حجز عشان التطبيق يكشف التداخل صح.</li>'+
   '<li><b>فرق صرف Airbnb</b>: معطّل / مشترك / لي بالكامل (يحتاج تسجّل سحوبات PayPal).</li>'+
-  '<li><b>واتساب للمالك</b>: يفتح رسالة جاهزة بالحجز الجديد، وأنت تضغط إرسال.</li></ul>'+
+  '<li><b>واتساب للمالك</b>: يفتح رسالة جاهزة بالحجز الجديد، وأنت تضغط إرسال.'+(OWNER_SEND_URL?' ولو اخترت «تلقائي» من بطاقة الوحدة تنرسل لحالها.':'')+'</li></ul>'+
   'الوحدة اللي عليها حجوزات ما تنحذف — تنأرشف وتبقى أرقامها صحيحة في التقارير، وتقدر تسترجعها.')+
  sec('📝 تسجيل حجز — لكل منصة طريقتها',
   '<ul><li><b>Booking</b>: اكتب <b>سعر الضيف</b> (السعر الإجمالي من داخل صفحة الحجز) و<b>العمولة</b> (التقديرية، قبل الضريبة) واختر «+15% تُضاف»، ثم حدد <b>ضريبة الغرفة</b> و<b>الضيف دفع أونلاين؟</b>. صافي التحويل يتحسب تلقائياً. ⚠ رقم قائمة الحجوزات مو هو الإجمالي — افتح الحجز.</li>'+
@@ -2452,8 +2452,8 @@ function vUnit(){
     if(!L.length) return '<div class="rule"><span>الشركاء</span><b style="color:var(--muted)">ما فيه شريك ساري</b></div>';
     return L.map(g=>'<div class="rule"><span>حصة '+E(ptName(g.partnerId))+'</span><b class="num">'+agrText(g)+'</b></div>').join(''); })()+
    '<div class="rule"><span>واتساب فوري للمالك</span><b style="color:'+
-    ((u.waAuto==='on'&&u.ownerPhone)?'var(--moss)':'var(--muted)')+'">'+
-    (u.waAuto==='on'?(u.ownerPhone?'مفعّل':'مفعّل — بلا جوال'):'معطّل')+'</b></div>'+
+    (((u.waAuto==='on'||u.waAuto==='send')&&u.ownerPhone)?'var(--moss)':'var(--muted)')+'">'+
+    (u.waAuto==='on'||u.waAuto==='send'?(!u.ownerPhone?'مفعّل — بلا جوال':u.waAuto==='send'&&OWNER_SEND_URL?'تلقائي بدون ضغطة':'مفعّل'):'معطّل')+'</b></div>'+
    (links.length?'<div style="display:flex;gap:6px;margin-top:11px;flex-wrap:wrap">'+
     links.map(l=>'<a class="chip" href="'+E(l[1])+'" target="_blank" rel="noreferrer" style="text-decoration:none">'+E(l[0])+' ↗</a>').join('')+'</div>':'')+
    '</div>';
@@ -3441,10 +3441,12 @@ function unitModal(d){
  (d.id?(function(){ const L=agrFor(d.id,today().slice(0,7)); return L.length?'<br>الساري الحين: '+L.map(g=>E(ptName(g.partnerId))+' — '+agrText(g)).join(' · '):''; })():'')+'</div>'+
  '<label class="f"><span>جوال المالك (واتساب)</span><input data-u="ownerPhone" value="'+E(d.ownerPhone||'')+'" placeholder="9665XXXXXXXX — رمز الدولة بدون + وبدون صفر"></label>'+
  '<label class="f"><span>إشعار واتساب فوري عند حجز جديد</span><select data-u="waAuto">'+
- '<option value="off"'+(d.waAuto==='on'?'':' selected')+'>معطّل</option>'+
+ '<option value="off"'+(d.waAuto==='on'||d.waAuto==='send'?'':' selected')+'>معطّل</option>'+
  '<option value="on"'+(d.waAuto==='on'?' selected':'')+'>مفعّل — يفتح واتساب تلقائياً بعد الحفظ</option>'+
+ (OWNER_SEND_URL||d.waAuto==='send'?'<option value="send"'+(d.waAuto==='send'?' selected':'')+'>تلقائي — تنرسل لحالها من رقم قِسمة بدون ضغطة</option>':'')+
  '</select></label>'+
- '<div style="font-size:12px;color:var(--muted);margin:-6px 0 13px;line-height:1.75">واتساب ما يسمح بإرسال تلقائي كامل — يفتح المحادثة والرسالة جاهزة، وتحتاج ضغطة «إرسال» منك. يشتغل على الحجوزات الجديدة فقط، مو التعديلات.</div>'+
+ (OWNER_SEND_URL?'<div style="font-size:12px;color:var(--muted);margin:-6px 0 13px;line-height:1.75">«مفعّل» يفتح المحادثة والرسالة جاهزة وتضغط إرسال. «تلقائي» يرسلها من رقم قِسمة أول ما ينحفظ الحجز. الاثنين للحجوزات الجديدة فقط، مو التعديلات.</div>'
+  :'<div style="font-size:12px;color:var(--muted);margin:-6px 0 13px;line-height:1.75">واتساب ما يسمح بإرسال تلقائي كامل — يفتح المحادثة والرسالة جاهزة، وتحتاج ضغطة «إرسال» منك. يشتغل على الحجوزات الجديدة فقط، مو التعديلات.</div>')+
  '<div class="g2"><label class="f"><span>رابط Airbnb</span><input data-u="airbnb" value="'+E(d.airbnb||'')+'"></label>'+
  '<label class="f"><span>رابط Booking</span><input data-u="booking" value="'+E(d.booking||'')+'"></label>'+
  '<label class="f"><span>رابط Gathern</span><input data-u="gathern" value="'+E(d.gathern||'')+'"></label>'+
@@ -4185,25 +4187,56 @@ function printStatement(){
   setTimeout(function(){ document.body.innerHTML=keep; render(); },900);
  },300);
 }
-// يفتح واتساب المالك برسالة جاهزة عن حجز جديد — يحتاج ضغطة إرسال أخيرة من المستخدم (قيد واتساب نفسه)
+// نص رسالة الحجز للمالك — مكان واحد يستخدمه التطبيق والموصّل
+function ownerNote(b){
+ var u=unitById(b.unitId), r=calc(b,u), L=[];
+ L.push('حجز جديد — '+u.name);
+ if(b.apt) L.push('الشقة: '+b.apt);
+ L.push('المنصة: '+b.platform);
+ L.push('الفترة: '+b.checkin+' ← '+b.checkout+' ('+nights(b)+' '+(nights(b)===1?'ليلة':'ليال')+')');
+ L.push('إجمالي الدخل: '+fmt(r.base,2)+' ر.س');
+ if(r.mgmtFee>EPS) L.push('رسوم الإدارة: '+fmt(r.mgmtFee,2)+' ر.س');
+ L.push('نصيبك: '+fmt(r.ownerNet,2)+' ر.س');
+ return L.join('\n');
+}
+function openOwnerWhatsApp(b){
+ var u=unitById(b.unitId), phone=String(u&&u.ownerPhone||'').replace(/[^\d]/g,'');
+ if(phone) window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(ownerNote(b)),'_blank');
+}
+// «مفعّل»: يفتح واتساب المالك برسالة جاهزة ويحتاج ضغطة إرسال. «تلقائي»: تنرسل من الموصّل بعد ما يوصل الحجز للسحابة
 function notifyOwnerWhatsApp(b){
  try{
   var u=unitById(b.unitId);
-  if(!u||u.waAuto!=='on'||!u.ownerPhone) return;
-  var phone=String(u.ownerPhone).replace(/[^\d]/g,'');
-  if(!phone) return;
-  var r=calc(b,u);
-  var L=[];
-  L.push('حجز جديد — '+u.name);
-  if(b.apt) L.push('الشقة: '+b.apt);
-  L.push('المنصة: '+b.platform);
-  L.push('الفترة: '+b.checkin+' ← '+b.checkout+' ('+nights(b)+' '+(nights(b)===1?'ليلة':'ليال')+')');
-  L.push('إجمالي الدخل: '+fmt(r.base,2)+' ر.س');
-  if(r.mgmtFee>EPS) L.push('رسوم الإدارة: '+fmt(r.mgmtFee,2)+' ر.س');
-  L.push('نصيبك: '+fmt(r.ownerNet,2)+' ر.س');
-  var url='https://wa.me/'+phone+'?text='+encodeURIComponent(L.join('\n'));
-  window.open(url,'_blank');
+  if(!u||!u.ownerPhone) return;
+  if(u.waAuto==='send'&&OWNER_SEND_URL){ ownerSendQ(ownerSendQ().concat([b.id])); return; }
+  if(u.waAuto==='on'||u.waAuto==='send') openOwnerWhatsApp(b);
  }catch(e){ /* فتح واتساب فشل — لا نوقف تدفق الحفظ لأجله */ }
+}
+/* ══════ الإرسال التلقائي للمالك ══════
+الرابط الفاضي = الميزة مطفية بالكامل (ما يظهر خيارها ولا ينرسل شي).
+للتشغيل: 'https://qisma-link.bukhaa0s.workers.dev/owner-message' بعد ما تنضاف مفاتيح واتساب في Cloudflare (connector/README.md). */
+const OWNER_SEND_URL='';
+let _ownerSending=false;
+// الحجوزات اللي تنتظر الإرسال على هالجهاز (أرقام الحجوزات بس)
+function ownerSendQ(v){
+ const k=LS+'.ownerq';
+ try{ if(v) localStorage.setItem(k,JSON.stringify(v)); return JSON.parse(localStorage.getItem(k)||'[]')||[]; }catch(e){ return v||[]; }
+}
+// يرسل اللي ينتظر، بعد ما يتأكد إن الحجز وصل السحابة. الموصّل يمنع التكرار، فإعادة المحاولة ما ترسلها مرتين
+function ownerSendFlush(){
+ if(!OWNER_SEND_URL||_ownerSending||!CLOUD_ENABLED||!isOwnerUser(cloudUser)||syncGet().dirty) return;
+ const id=ownerSendQ()[0]; if(!id) return;
+ _ownerSending=true;
+ const end=function(more){ _ownerSending=false; if(more){ ownerSendQ(ownerSendQ().filter(function(x){ return x!==id; })); ownerSendFlush(); } };
+ cloudUser.getIdToken().then(function(t){
+  return fetch(OWNER_SEND_URL,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({booking:id})});
+ }).then(function(r){ if(r.status>=500) throw new Error('later'); return r.json(); }).then(function(o){
+  const b=S.bookings.find(function(x){ return x.id===id; });
+  if(o.status==='sent') toast('انرسلت رسالة الحجز للمالك.'+(o.earlier_failed?' انتبه: رسالة حجز سابق ('+o.earlier_failed.checkin+') ما وصلته.':''));
+  else if(o.status==='failed'&&b) dialog={msg:'الحجز محفوظ، بس رسالته للمالك ما انرسلت: '+(o.reason||'سبب غير معروف')+' ترسلها بيدك؟',ok:'افتح واتساب',yes:function(){ openOwnerWhatsApp(b); render(); }};
+  else if(o.status==='unknown') toast('ما قدرت أتأكد إن رسالة الحجز وصلت للمالك. شيّك معه قبل ما تعيد إرسالها.');
+  render(); end(true);
+ }).catch(function(){ end(false); });   // ما فيه اتصال: تبقى في الانتظار وتنعاد مع المزامنة الجاية
 }
 function fallbackCopy(t){
  const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
@@ -4348,7 +4381,7 @@ function onCloudSnap(snap){
   auditReset();
   try{ localStorage.setItem(LS,JSON.stringify(S)); }catch(e){}
   syncSet({dirty:false,base:remoteUpd});
-  cloudReady=true; saveSt='ok'; auditFlush();
+  cloudReady=true; saveSt='ok'; auditFlush(); ownerSendFlush();
   if(recurGen()) commit(); else render();
  }catch(e){ console.error('cloud parse',e); }
 }
@@ -4418,7 +4451,7 @@ function pushCloud(now){
  const go=function(){
   const upd=Date.now();
   cloudDoc.set({json:JSON.stringify(S),updated:upd})
-   .then(function(){ syncSet({dirty:false,base:upd}); saveSt='ok'; paintSave(); auditFlush(); })
+   .then(function(){ syncSet({dirty:false,base:upd}); saveSt='ok'; paintSave(); auditFlush(); ownerSendFlush(); })
    .catch(function(){ saveSt='offline'; paintSave(); });
  };
  if(now) go(); else { saveSt='saving'; paintSave(); cloudPushTimer=setTimeout(go,350); }

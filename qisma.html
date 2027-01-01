@@ -1735,8 +1735,8 @@ function vUnit(){
     if(!L.length) return '<div class="rule"><span>الشركاء</span><b style="color:var(--muted)">ما فيه شريك ساري</b></div>';
     return L.map(g=>'<div class="rule"><span>حصة '+E(ptName(g.partnerId))+'</span><b class="num">'+agrText(g)+'</b></div>').join(''); })()+
    '<div class="rule"><span>واتساب فوري للمالك</span><b style="color:'+
-    ((u.waAuto==='on'&&u.ownerPhone)?'var(--moss)':'var(--muted)')+'">'+
-    (u.waAuto==='on'?(u.ownerPhone?'مفعّل':'مفعّل — بلا جوال'):'معطّل')+'</b></div>'+
+    (((u.waAuto==='on'||u.waAuto==='send')&&u.ownerPhone)?'var(--moss)':'var(--muted)')+'">'+
+    (u.waAuto==='on'||u.waAuto==='send'?(u.ownerPhone?'مفعّل':'مفعّل — بلا جوال'):'معطّل')+'</b></div>'+
    (links.length?'<div style="display:flex;gap:6px;margin-top:11px;flex-wrap:wrap">'+
     links.map(l=>'<a class="chip" href="'+E(l[1])+'" target="_blank" rel="noreferrer" style="text-decoration:none">'+E(l[0])+' ↗</a>').join('')+'</div>':'')+
    '</div>';
@@ -2630,8 +2630,9 @@ function unitModal(d){
  (d.id?(function(){ const L=agrFor(d.id,today().slice(0,7)); return L.length?'<br>الساري الحين: '+L.map(g=>E(ptName(g.partnerId))+' — '+agrText(g)).join(' · '):''; })():'')+'</div>'+
  '<label class="f"><span>جوال المالك (واتساب)</span><input data-u="ownerPhone" value="'+E(d.ownerPhone||'')+'" placeholder="9665XXXXXXXX — رمز الدولة بدون + وبدون صفر"></label>'+
  '<label class="f"><span>إشعار واتساب فوري عند حجز جديد</span><select data-u="waAuto">'+
- '<option value="off"'+(d.waAuto==='on'?'':' selected')+'>معطّل</option>'+
+ '<option value="off"'+(d.waAuto==='on'||d.waAuto==='send'?'':' selected')+'>معطّل</option>'+
  '<option value="on"'+(d.waAuto==='on'?' selected':'')+'>مفعّل — يفتح واتساب تلقائياً بعد الحفظ</option>'+
+ (d.waAuto==='send'?'<option value="send" selected>تلقائي (من الواجهة الجديدة)</option>':'')+
  '</select></label>'+
  '<div style="font-size:12px;color:var(--muted);margin:-6px 0 13px;line-height:1.75">واتساب ما يسمح بإرسال تلقائي كامل — يفتح المحادثة والرسالة جاهزة، وتحتاج ضغطة «إرسال» منك. يشتغل على الحجوزات الجديدة فقط، مو التعديلات.</div>'+
  '<div class="g2"><label class="f"><span>رابط Airbnb</span><input data-u="airbnb" value="'+E(d.airbnb||'')+'"></label>'+
@@ -3284,7 +3285,7 @@ function printStatement(){
 function notifyOwnerWhatsApp(b){
  try{
   var u=unitById(b.unitId);
-  if(!u||u.waAuto!=='on'||!u.ownerPhone) return;
+  if(!u||(u.waAuto!=='on'&&u.waAuto!=='send')||!u.ownerPhone) return;   // «تلقائي» موجود في الواجهة الجديدة بس، وهنا يفتح واتساب للإرسال باليد
   var phone=String(u.ownerPhone).replace(/[^\d]/g,'');
   if(!phone) return;
   var r=calc(b,u);

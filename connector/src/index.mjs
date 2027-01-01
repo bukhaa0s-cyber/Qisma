@@ -2,7 +2,8 @@ import { OAuthProvider, AuthorizationError, CimdFetchError } from '@cloudflare/w
 import { CFG } from './generated/app.mjs';
 import { idToken, whoIs } from './cloud.mjs';
 import { QismaError } from './engine.mjs';
-import { mcp } from './mcp.mjs';
+import { mcp, ownerMessage } from './mcp.mjs';
+import { signed } from './notify.mjs';
 export { QismaDesk } from './mcp.mjs';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -27,6 +28,8 @@ const page = (body, headers, status = 200) => { const h = new Headers(headers); 
 
 async function site(req, env) {
   const url = new URL(req.url), oauth = env.OAUTH_PROVIDER;
+  if (url.pathname === '/owner-message') return ownerMessage(req, env);
+  if (url.pathname === '/whatsapp-status') return whatsappStatus(req, env, url);
   if (url.pathname !== '/authorize') return new Response('Not found', { status: 404 });
   try {
     if (req.method === 'GET') {
@@ -56,6 +59,19 @@ async function site(req, env) {
     if (e instanceof AuthorizationError || e instanceof CimdFetchError) return page('<h1>انتهت صفحة الربط</h1><p>ارجع لـ Claude واضغط ربط من جديد.</p>', {}, 400);
     throw e;
   }
+}
+// Meta تبلّغنا هنا لو رسالة ما وصلت. بدون توقيع Meta الصحيح ما نقرأ شي
+async function whatsappStatus(req, env, url) {
+  if (req.method === 'GET') {
+    const ok = env.WA_VERIFY && url.searchParams.get('hub.mode') === 'subscribe' && url.searchParams.get('hub.verify_token') === env.WA_VERIFY;
+    return ok ? new Response(url.searchParams.get('hub.challenge') || '', { headers: { 'content-type': 'text/plain' } }) : new Response(null, { status: 403 });
+  }
+  if (req.method !== 'POST') return new Response(null, { status: 405 });
+  const body = await req.text();
+  if (!(await signed(env, body, req.headers.get('x-hub-signature-256')))) return new Response(null, { status: 403 });
+  let p; try { p = JSON.parse(body); } catch { return new Response(null, { status: 400 }); }
+  await env.DESK.get(env.DESK.idFromName('qisma')).deliveryStatus(p);
+  return new Response(null, { status: 200 });
 }
 function consent(d, handle, nonce) {
   const v = 'https://www.gstatic.com/firebasejs/' + CFG.firebaseJs;

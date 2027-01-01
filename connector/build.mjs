@@ -41,6 +41,7 @@ ${blocks.join('\n')}
     blank, migrate, auditReset, recurGen, commit, clearCaches, renderModal, R, unitById, nights, netOf, commDue,
     steps, isDone, checkBooking, stmtDataFor, monthOf, lastDay, mLabel, ptName, ownerCut, myCut, today, ledgerFrom,
     roomVat: typeof roomVat === 'function' ? roomVat : null,
+    ownerNote: typeof ownerNote === 'function' ? ownerNote : null,
     psfOf: typeof psfOf === 'function' ? psfOf : null,
   };
 }

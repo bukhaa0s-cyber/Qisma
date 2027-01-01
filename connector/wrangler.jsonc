@@ -8,5 +8,7 @@
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
   "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "QismaDesk" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["QismaDesk"] }],
+  // إرسال رسالة الحجز للمالك: مطفي. المفاتيح تنضاف في Cloudflare كـSecrets، ما تنكتب هنا أبداً
+  "vars": { "WA_SEND": "off" },
   "observability": { "enabled": false }
 }
